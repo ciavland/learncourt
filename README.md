@@ -14,6 +14,10 @@ ZIP entpacken und im Ordner lerncourt arbeiten. Der kurze Startprompt steht in S
 
 Die App umfasst Lernboard mit vier Spalten, Wochenansicht mit Unterricht und Basketball, Prüfungsübersicht, Fachfilter, Drag-and-drop, Kartenbearbeitung, Tagesumplanung, Timer, Notizen, Fortschritt, JSON-Sicherung und ICS-Export. Im Browser speichert sie unter lerncourt-v2. Ein Browserwechsel oder eine andere URL kann einen anderen Speicherstand zeigen. Individuelle Browserdaten sind im ZIP nicht enthalten. Falls bereits persönliche Änderungen existieren, in der bisherigen App die JSON-Sicherung exportieren und in der neuen App laden.
 
+## Blöcke umsortieren
+
+Ziehe einen Block bis zur grünen Einfügelinie. Auf Touchscreens gibt es Pfeile direkt auf den Karten. Mit der Tastatur funktioniert Alt + ↑ oder ↓ auf der fokussierten Karte. Im Wochenplan gilt die Reihenfolge für den jeweiligen Tag. Das Lernboard speichert eine eigene Sortierung pro Spalte, ohne die Termine zu ändern. Bei eingeklappten Spalten zuerst «weitere anzeigen» wählen, um alle Karten zu erreichen. Der Test `node verification/reorder.cjs` prüft beide Ansichten mit Maus und Touch auf dem lokalen Server an Port 3000.
+
 ## Planung und Korrekturen
 
 - Die ursprünglichen 74 Blöcke mit 3’000 Minuten behalten IDs, Inhalte, Daten und Dauer. Lern- und Klavierblöcke haben keine festen Startzeiten mehr. Vier zusätzliche Essayblöcke (14., 22., 24. und 27. Januar) ergeben 78 Lernblöcke mit 3’160 Minuten. Der Ausgangsplan und die automatische Verteilung orientieren sich an maximal zwei Schulblöcken und 90 Minuten Prüfungsvorbereitung pro Tag; Klavier kommt separat hinzu. Bei manueller Planung ist die Blockanzahl frei. Das Lernziel bleibt ein Hinweis; das verfügbare Tagesbudget und die Prüfungsgrenze sind verbindlich. 10 Minuten Pause zwischen allen Blöcken. Der erste Entwurf mit 129 kurzen Blöcken ist überholt.

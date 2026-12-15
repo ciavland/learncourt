@@ -12,6 +12,11 @@
 .fixed{background:#dae4ee;color:#374c66;font-size:13px;padding:7px 9px;margin-bottom:7px;border-radius:7px;font-weight:600}.practice{border-left:3px solid #9272ba}.sport{background:#ffe6cc;color:#874218}.week .col{min-height:175px}.week .card .meta span{margin:0}.week .card .meta{font-size:12px}.week .card .meta svg:first-child{display:none}.week .check{width:19px;height:19px}.week .card .row{gap:3px}.meta{font-size:13px}.week .tag{overflow-wrap:anywhere}
 #syncButton{color:#007966;font-size:13px}
 @media(max-width:600px){#syncButton{order:4;width:100%;min-height:30px;padding:4px}}
+ .card{position:relative}
+.card.insert-before:before,.card.insert-after:after{content:"";position:absolute;left:0;right:0;height:4px;border-radius:4px;background:#008574;pointer-events:none}
+.card.insert-before:before{top:-8px}.card.insert-after:after{bottom:-8px}
+.moves{display:none}
+@media(pointer:coarse),(max-width:600px){.moves{display:flex;justify-content:center;gap:8px;margin-top:6px}.moves button{width:44px;height:40px;justify-content:center;background:#eef6f5;color:#006e60;border-radius:8px;font-size:20px}.moves button:disabled{opacity:.35;cursor:default}}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
 <main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="board"></div></main>
@@ -118,21 +123,96 @@ for(const t of data.tasks.filter(t=>!t.done))lines.push('BEGIN:VEVENT','UID:lc2-
 download([...lines,'END:VCALENDAR',''].join('\r\n'),'Lernzeiten.ics','text/calendar')}
 
 function guide(t){return t?.tip?'<div style="font-size:14px;background:#e5f5ee;padding:13px;border-radius:10px"><b>So übst du</b><br>'+esc(t.tip)+'</div>':''}
-function card(t){let a=exam(t.e);return `<article class="card ${isPractice(t)?'practice':''} ${t.done?'done':''}" draggable=true ondragstart="drag=${t.id};event.dataTransfer.setData('text/plain',drag)" ondragend="drag=null" onclick="block(${t.id})" tabindex=0 onkeydown="if(event.key==='Enter'&&event.target===this)block(${t.id})">
+function card(t,index,list=[]){let a=exam(t.e);return `<article class="card ${isPractice(t)?'practice':''} ${t.done?'done':''}" data-id="${t.id}" draggable=true ondragstart="drag=${t.id};event.dataTransfer.setData('text/plain',drag)" ondragend="endDrag()" onclick="block(${t.id})" tabindex=0 onkeydown="cardKey(event,this)">
 <div class="row">${tag(a.s)}${btn(t.done?ic('check',14):'',`event.stopPropagation();toggle(${t.id})`,'push check '+(t.done?'checked':''),t.done?'Wieder öffnen':'Erledigen')}</div>
-<h3>${esc(t.n)}</h3><div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${!t.done?btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push','Fokus starten'):''}</div></article>`}
+<h3>${esc(t.n)}</h3><div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${!t.done?btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push','Fokus starten'):''}</div>${list.length>1?`<div class="moves"><button type="button" aria-label="Nach oben" ${index===0?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),-1)">↑</button><button type="button" aria-label="Nach unten" ${index===list.length-1?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),1)">↓</button></div>`:''}</article>`}
 function toggle(id){let t=task(id);if(!t)return;edit(()=>t.done=!t.done,t.done?'Wieder offen':'Lernblock erledigt ✓')}
+// Keep chronological task storage. Only the board can span multiple dates.
+function boardCards(list,k){
+ const ids=data.boardOrder?.[k]
+ if(!Array.isArray(ids))return list
+ const ranks=new Map(ids.map((id,i)=>[id,i]))
+ return list.sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity))
+}
+function visibleCards(col){return [...col.querySelectorAll('.card')]}
+function reorder(col,t,index){
+ const shown=visibleCards(col).map(el=>task(Number(el.dataset.id)))
+ const from=shown.indexOf(t)
+ if(from<0||from===index)return
+ shown.splice(from,1)
+ shown.splice(index,0,t)
+ // Leave hidden cards in their original slots when filtering or collapsing.
+ const visible=new Set(shown)
+ let i=0
+ const replace=x=>visible.has(x)?shown[i++]:x
+ edit(()=>{
+  if(view===1)data.tasks=data.tasks.map(replace)
+  else{
+   const k=bucket(t),all=boardCards(data.tasks.filter(x=>bucket(x)===k),k)
+   data.boardOrder={...data.boardOrder,[k]:all.map(replace).map(x=>x.id)}
+  }
+ },'Reihenfolge geändert')
+}
+function stepCard(el,delta){
+ const col=el.closest('.col'),cards=visibleCards(col),index=cards.indexOf(el)+delta
+ if(!cards[index])return
+ const id=Number(el.dataset.id)
+ reorder(col,task(id),index)
+ document.querySelector('.card[data-id="'+id+'"]')?.focus()
+}
+function cardKey(ev,el){
+ if(ev.target!==el)return
+ if(ev.key==='Enter')block(Number(el.dataset.id))
+ if(ev.altKey&&['ArrowUp','ArrowDown'].includes(ev.key)){
+  ev.preventDefault()
+  stepCard(el,ev.key==='ArrowUp'?-1:1)
+ }
+}
+function insertion(col,y){
+ const cards=visibleCards(col)
+ const from=cards.findIndex(el=>Number(el.dataset.id)===drag)
+ cards.splice(from,1)
+ // Near the centre of a neighbour, favour moving past it in the drag direction.
+ const before=cards.find((el,i)=>{
+  const r=el.getBoundingClientRect()
+  return y<r.top+r.height*(i<from?0.55:0.45)
+ })
+ return {index:before?cards.indexOf(before):cards.length,before,last:cards.at(-1)}
+}
+function endDrag(){
+ document.querySelectorAll('.over,.insert-before,.insert-after').forEach(el=>el.classList.remove('over','insert-before','insert-after'))
+ drag=null
+}
+function dragOver(ev){
+ if(drag==null)return
+ ev.preventDefault()
+ const col=ev.currentTarget
+ col.classList.add('over')
+ if(!col.querySelector('.card[data-id="'+drag+'"]'))return
+ const {before,last}=insertion(col,ev.clientY)
+ clearMarker(col)
+ if(before)before.classList.add('insert-before')
+ else last?.classList.add('insert-after')
+}
+function clearMarker(col){
+ col.classList.remove('over')
+ col.querySelectorAll('.insert-before,.insert-after').forEach(el=>el.classList.remove('insert-before','insert-after'))
+}
 function drop(ev,k){
  ev.preventDefault();ev.currentTarget.classList.remove('over');const t=task(drag);if(!t)return;
- if(k===3)return t.done?null:toggle(t.id);
+ const same=view===1?t.d===k:bucket(t)===k
+ const index=same?insertion(ev.currentTarget,ev.clientY).index:null
+ endDrag()
+ if(same)return reorder(ev.currentTarget,t,index)
+ if(k===3)return toggle(t.id);
  const d=view===1?k:add(week,k*7+(date(t.d).getDay()+6)%7);
- if(t.d===d||(view===0&&bucket(t)===k))return;
+
  if(d>=deadline(exam(t.e))||d<data.start)return notify('Nicht verschoben: Der Tag muss ab Planstart und vor der Prüfung liegen.');
  if(!checkDay(d,t,t.m))return notify('Nicht verschoben: '+budgetText(d,[...on(d).filter(x=>x!==t),{m:t.m}])+'. Puffer sind bereits abgezogen.');
  edit(()=>{t.d=d;if(!view)t.done=false},'Verschoben auf '+when(d));
 }
 const bucket=t=>t.done?3:t.d<add(week,7)?0:t.d<add(week,14)?1:2
-function zone(k){return `ondragover="event.preventDefault();this.classList.add('over')" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('over')" ondrop="drop(event,'${k}'${view===0?'*1':''})"`}
+function zone(k){return `ondragover="dragOver(event)" ondragleave="if(!this.contains(event.relatedTarget))clearMarker(this)" ondrop="drop(event,'${k}'${view===0?'*1':''})"`}
 function go(v){if(v===0)week=base();view=v;filter=0;expanded={};render()}
 function render(){
 data.ex.sort(byDate);data.tasks.sort(byDate)
@@ -142,7 +222,7 @@ $('nav').innerHTML=titles.map((n,i)=>btn(ic(['board','cal','book'][i])+n,'go('+i
 $('intro').innerHTML=`<div class="eyebrow">Kantonsschule · 5. Klasse</div><h1>Dein Lernplan, Alex</h1><div class="stats">${next?btn(ic('flag',17)+' Als Nächstes · '+esc(next.n)+' am '+fmt(next.d),'examUI('+next.id+')',''): 'Keine offenen Termine'}</div><div class="progress row">${track(all)}${done(all)} von ${all.length} Blöcken erledigt</div>`
 $('tools').innerHTML=`<h2>${titles[view]}</h2>${view===1?btn(ic('prev'),'shift(-7)','icon','Vorherige Woche')+'<b>'+fmt(week)+' – '+fmt(add(week,6))+'</b>'+btn(ic('next'),'shift(7)','icon','Nächste Woche')+btn('Startwoche','week=base();render()'):''}<select class="push" aria-label="Fach" onchange="subject=this.value;filter=0;render()"><option value="">Alle Fächer</option>${subs.map(s=>`<option ${s===subject?'selected':''}>${esc(s)}</option>`).join('')}</select>${filter?btn(esc(exam(filter).n)+' '+(exam(filter).d?fmt(exam(filter).d):'Datum offen')+ic('close'),'filter=0;render()'):''}${view===0?btn(ic('sliders')+' Planen','planning()'):''}${btn(ic('plus')+(view===2?'Prüfung':'Lernblock'),view===2?'examUI()':'block()','btn primary')}`
 let b=$('board');b.className=view===1?'week':'grid'
-if(!view)b.innerHTML=['Diese Woche','Nächste Woche','Später','Erledigt'].map((s,k)=>{let a=arr.filter(t=>bucket(t)===k),d=add(week,k*7);return `<section class="col" ${zone(k)}><div class="row colhead">${ic(['cal','cal','stack','circle'][k],19,['#008a77','#397ac8','#8463c6','#399668'][k])}<h3>${s}</h3><span class="count">${a.length}</span>${k<3?btn(ic('plus'),"block(null,null,'"+d+"')",'push','Lernblock hinzufügen'):''}</div><div class="muted" style="margin:-7px 5px 14px">${k<2?fmt(d)+' – '+fmt(add(d,6)):k===2?'Ab '+fmt(d):'Abgeschlossen'} · ${duration(sum(a))}</div>${a.length?a.slice(0,expanded[k]?undefined:6).map(card).join(''):`<div class="empty">${k===3?medal:ic('cal',34,'#8297a5')}<h3>${k===3?'Dein erster Erfolg wartet':'Noch nichts geplant'}</h3><p class="muted">${k===3?'Hake einen Block ab oder ziehe ihn hierher.':'Ziehe einen Lernblock hierher.'}</p></div>`}${a.length>6?btn(expanded[k]?'Weniger anzeigen':(a.length-6)+' weitere anzeigen','expanded['+k+']=!expanded['+k+'];render()','more'):''}</section>`}).join('')
+if(!view)b.innerHTML=['Diese Woche','Nächste Woche','Später','Erledigt'].map((s,k)=>{let a=boardCards(arr.filter(t=>bucket(t)===k),k),d=add(week,k*7);return `<section class="col" ${zone(k)}><div class="row colhead">${ic(['cal','cal','stack','circle'][k],19,['#008a77','#397ac8','#8463c6','#399668'][k])}<h3>${s}</h3><span class="count">${a.length}</span>${k<3?btn(ic('plus'),"block(null,null,'"+d+"')",'push','Lernblock hinzufügen'):''}</div><div class="muted" style="margin:-7px 5px 14px">${k<2?fmt(d)+' – '+fmt(add(d,6)):k===2?'Ab '+fmt(d):'Abgeschlossen'} · ${duration(sum(a))}</div>${a.length?a.slice(0,expanded[k]?undefined:6).map(card).join(''):`<div class="empty">${k===3?medal:ic('cal',34,'#8297a5')}<h3>${k===3?'Dein erster Erfolg wartet':'Noch nichts geplant'}</h3><p class="muted">${k===3?'Hake einen Block ab oder ziehe ihn hierher.':'Ziehe einen Lernblock hierher.'}</p></div>`}${a.length>6?btn(expanded[k]?'Weniger anzeigen':(a.length-6)+' weitere anzeigen','expanded['+k+']=!expanded['+k+'];render()','more'):''}</section>`}).join('')
 if(view===1)$('tools').insertAdjacentHTML('beforeend','<div class="muted" style="width:100%">Lern- und Klavierblöcke ohne feste Uhrzeit. Reihenfolge frei; beim Verschieben zählen Dauer, Pausen und Puffer.</div>')
 if(view===1)b.innerHTML=Array.from({length:7},(_,i)=>{let d=add(week,i),a=arr.filter(t=>t.d===d),m=sum(school(on(d))),music=sum(on(d).filter(isPractice)),budget=dayBudget(d);return `<section class="col" ${zone(d)}><div class="day"><div class="row"><b>${when(d)}</b>${btn(ic('plus'),"block(null,null,'"+d+"')",'push','Hinzufügen')}</div><small class="${m>data.limit?'warning':''}">${m?duration(m)+' Lernen'+(m>data.limit?' · über Ziel':''):music?'':'Lernfrei'}${music?(m?' + ':'')+duration(music)+' Klavier':''}</small><div class="${budget.remaining<0?'warning':'muted'}" style="margin-top:5px">${budgetText(d)}</div></div>${data.ex.filter(e=>e.d===d).map(e=>btn(esc(e.n),'examUI('+e.id+')','due')).join('')}${weekTimeline(d,a)}</section>`}).join('')
 if(view===2)b.innerHTML=data.ex.filter(a=>!subject||a.s===subject).map(a=>{let t=forEx(a.id);return `<article class="exam" tabindex=0 onkeydown="if(event.key==='Enter')examUI(${a.id})" onclick="examUI(${a.id})"><div class="row wrap">${tag(a.s)}<small class="push">${a.d?when(a.d):'Datum offen'}</small></div><h3>${esc(a.n)}</h3>${track(t)}<small>${done(t)} / ${t.length} Blöcke · ${duration(sum(t))}</small></article>`}).join('')||'Noch keine Termine.'
