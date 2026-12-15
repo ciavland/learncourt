@@ -1,0 +1,1 @@
+Arbeite im entpackten Ordner lerncourt. Lies AGENTS.md und README.md, führe node tools/check.cjs aus und prüfe Lerncourt.html im Desktop- und Mobilformat. Behalte den Lernplan bei. Berichte kurz über den Stand und warte dann auf die Lerninhalte.
