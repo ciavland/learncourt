@@ -6,6 +6,9 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  const context=await browser.newContext({viewport:{width,height},timezoneId:'Europe/Zurich',locale:'de-CH',acceptDownloads:true});
  const page=await context.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:3000/Lerncourt.html');
+ assert.deepEqual(await page.locator('#nav button').allTextContents(),['Wochenplan','Lernboard','Prüfungen']);
+ assert.equal(await page.locator('#nav .active').textContent(),'Wochenplan');
+ assert.equal(await page.locator('#board.week > section').count(),7);
  const baseline=await page.evaluate(()=>JSON.stringify(data));
  for(const [i,view] of ['board','week','exams'].entries()){
   await page.getByRole('button',{name:['Lernboard','Wochenplan','Prüfungen'][i],exact:true}).click();

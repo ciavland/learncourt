@@ -110,7 +110,7 @@ try{
  const savedPlan=JSON.parse(localStorage.getItem(key))
  if(savedPlan){data=savedPlan;hasLocalPlan=true}
 }catch{local=false}
-let base=()=>mon(today<data.start?data.start:today),week=base(),view=0,subject='',filter=0,expanded={},drag,undo,timeout
+let base=()=>mon(today<data.start?data.start:today),week=base(),view=1,subject='',filter=0,expanded={},drag,undo,timeout
 const practiceAreas=[{id:-101,n:'Instrumentalunterricht (IU)',s:'Klavier · IU',d:'9999-12-31',practice:true},{id:-102,n:'Ensemble (EnZ)',s:'Klavier · EnZ',d:'9999-12-31',practice:true}],isPractice=t=>practiceAreas.some(a=>a.id===t.e),school=a=>a.filter(t=>!isPractice(t))
 const deadline=a=>a.d||'9999-12-31'
 const exam=id=>data.ex.find(a=>a.id===id)||practiceAreas.find(a=>a.id===id),task=id=>data.tasks.find(a=>a.id===id),on=d=>data.tasks.filter(a=>a.d===d),forEx=id=>data.tasks.filter(t=>t.e===id||(t.e===data.ex.find(a=>a.id===id)?.practiceArea&&t.d<deadline(exam(id)))),done=a=>a.filter(t=>t.done).length,track=a=>`<div class="track"><b style="width:${100*done(a)/(a.length||1)}%"></b></div>`
@@ -278,7 +278,7 @@ function render(){
 data.ex.sort(byDate);data.tasks.sort(byDate)
 let next=data.ex.find(a=>a.d>=today),all=data.tasks,subs=[...new Set([...data.ex,...practiceAreas].map(a=>a.s))].sort(),arr=all.filter(t=>(!subject||exam(t.e).s===subject)&&(!filter||forEx(filter).includes(t))),titles=['Lernboard','Wochenplan','Prüfungen']
 if(subject&&!subs.includes(subject)){subject='';arr=all}
-$('nav').innerHTML=titles.map((n,i)=>btn(ic(['board','cal','book'][i])+n,'go('+i+')',view===i?'active':'')).join('')
+$('nav').innerHTML=[1,0,2].map(i=>btn(ic(['board','cal','book'][i])+titles[i],'go('+i+')',view===i?'active':'')).join('')
 $('intro').innerHTML=`<div class="score"><h1>Dein Lernplan, Alex</h1><div class="progress">${track(all)}<span>${done(all)} von ${all.length} Blöcken erledigt</span></div></div>
 <div class="stats">${next?btn(ic('flag',17)+'<span><small>Als Nächstes</small>'+esc(next.n)+' · '+fmt(next.d)+'</span>','examUI('+next.id+')',''):'Keine offenen Termine'}</div>`
 $('tools').innerHTML=`<h2>${titles[view]}</h2>${view===1?btn(ic('prev'),'shift(-7)','icon','Vorherige Woche')+'<b>'+fmt(week)+' – '+fmt(add(week,6))+'</b>'+btn(ic('next'),'shift(7)','icon','Nächste Woche')+btn('Startwoche','week=base();render()'):''}<select class="push" aria-label="Fach" onchange="subject=this.value;filter=0;render()"><option value="">Alle Fächer</option>${subs.map(s=>`<option ${s===subject?'selected':''}>${esc(s)}</option>`).join('')}</select>${filter?btn(esc(exam(filter).n)+' '+(exam(filter).d?fmt(exam(filter).d):'Datum offen')+ic('close'),'filter=0;render()'):''}${view===0?btn(ic('sliders')+' Planen','planning()'):''}${btn(ic('plus')+(view===2?'Prüfung':'Lernblock'),view===2?'examUI()':'block()','btn primary')}`
