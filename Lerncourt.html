@@ -9,7 +9,7 @@
 @media(max-width:1150px){.week{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{gap:10px}.col{padding:8px}.card{padding:12px}.colhead{gap:5px}.colhead h3{font-size:14px}nav{margin-left:2%;gap:14px}}
 @media(max-width:940px){.grid,.week{grid-template-columns:repeat(2,minmax(0,1fr))}header>div{height:auto;flex-wrap:wrap;padding-top:12px}nav{order:5;width:100%;height:45px;margin:0;justify-content:space-around}.tools h2{width:100%}.tools .push{margin-left:0}.col{min-height:130px}}
 @media(max-width:600px){.grid,.week{display:block}.col,.exam{margin-bottom:15px}.tools{gap:7px}.tools select{max-width:46%;padding-left:9px}.tools .btn{padding:9px}.logo{font-size:20px}nav button{font-size:13px;gap:4px}nav{gap:3px}.avatar{display:none}main{padding-top:14px}dialog{padding:17px}.row{gap:8px}.card h3{margin:9px 0}.colhead h3{font-size:16px}.card{padding:15px}.actions{display:grid;grid-template-columns:1fr 1fr}.actions button{margin:0}}
-.fixed{background:#dae4ee;color:#374c66;font-size:13px;padding:7px 9px;margin-bottom:7px;border-radius:7px;font-weight:600}.practice{border-left:3px solid #9272ba}.sport{background:#ffe6cc;color:#874218}.week .col{min-height:175px}.week .card .meta span{margin:0}.week .card .meta{font-size:12px}.week .card .meta svg:first-child{display:none}.week .check{width:19px;height:19px}.week .card .row{gap:3px}.meta{font-size:13px}.week .tag{overflow-wrap:anywhere}
+.fixed{background:#dae4ee;color:#374c66;font-size:13px;padding:7px 9px;margin-bottom:7px;border-radius:7px;font-weight:600}.practice{border-left:3px solid #9272ba}.sport{background:#ffe6cc;color:#874218}.week .col{min-height:175px}.week .card .meta span{margin:0}.week .card .meta{font-size:12px}.week .check{width:19px;height:19px}.week .card .row{gap:3px}.meta{font-size:13px}.week .tag{overflow-wrap:anywhere}
 #syncButton{color:#007966;font-size:13px}
 
 .card{position:relative}
@@ -87,6 +87,15 @@ h1{font-size:29px;line-height:1.1;letter-spacing:-1px;margin:0 0 7px;font-weight
 @media(min-width:1151px) and (max-width:1260px){.day-time svg{display:none}}
 .evening-add{width:100%;border:1px dashed #88aaa9;color:#08665a;border-radius:8px;font-size:13px;padding:9px 2px;margin-bottom:9px;gap:3px}
 .evening-add:hover,.evening.over .evening-add{background:#d1f3e9}
+.play-block{width:32px;height:32px;border-radius:50%;background:#ddf4ed;color:#00705e;flex:none}
+.play-block svg{fill:currentColor}
+.play-block:hover{background:#007966;color:white}
+.notify-choice{display:flex;align-items:center;gap:9px;cursor:pointer}
+.notify-choice input{width:19px;min-height:0;height:19px;margin:0;accent-color:#007966}
+#notifyHint{margin-top:4px}
+#timerResult{text-align:center;font-weight:600;color:#00705e}
+#timerResult:empty{display:none}
+@media(pointer:coarse){.play-block{width:40px;height:40px}}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
 <main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="board"></div></main>
@@ -266,7 +275,7 @@ download([...lines,'END:VCALENDAR',''].join('\r\n'),'Lernzeiten.ics','text/calen
 function guide(t){return t?.tip?'<div style="font-size:14px;background:#e5f5ee;padding:13px;border-radius:10px"><b>So übst du</b><br>'+esc(t.tip)+'</div>':''}
 function card(t,index,list=[]){let a=exam(t.e);return `<article class="card ${isPractice(t)?'practice':''} ${t.done?'done':''}" data-id="${t.id}" draggable=true ondragstart="drag=${t.id};event.dataTransfer.setData('text/plain',drag)" ondragend="endDrag()" onclick="block(${t.id})" tabindex=0 onkeydown="cardKey(event,this)">
 <div class="row">${tag(a.s)}${btn(t.done?ic('check',14):'',`event.stopPropagation();toggle(${t.id})`,'push check '+(t.done?'checked':''),t.done?'Wieder öffnen':'Erledigen')}</div>
-<h3>${esc(t.n)}</h3><div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${!t.done?btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push','Fokus starten'):''}</div>${list.length>1?`<div class="moves"><button type="button" aria-label="Nach oben" ${index===0?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),-1)">↑</button><button type="button" aria-label="Nach unten" ${index===list.length-1?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),1)">↓</button></div>`:''}</article>`}
+<h3>${esc(t.n)}</h3><div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push play-block','Fokus starten')}</div>${list.length>1?`<div class="moves"><button type="button" aria-label="Nach oben" ${index===0?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),-1)">↑</button><button type="button" aria-label="Nach unten" ${index===list.length-1?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),1)">↓</button></div>`:''}</article>`}
 function toggle(id){let t=task(id);if(!t)return;edit(()=>t.done=!t.done,t.done?'Wieder offen':'Lernblock erledigt ✓')}
 // Keep chronological task storage. Only the board can span multiple dates.
 function boardCards(list,k){
@@ -448,10 +457,76 @@ function validPlan(x){
  x.tasks.every(t=>Number.isSafeInteger(t.id)&&typeof t.n==='string'&&Number.isInteger(t.m)&&t.m>0&&valid(t.d)&&[...x.ex,...practiceAreas].some(a=>a.id===t.e&&deadline(a)>t.d)&&(t.at==null||Number.isInteger(t.at)))&&!!schedule(x.tasks)
 }
 async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(!validPlan(x))throw Error();if(confirm('Aktuellen Plan durch Sicherung ersetzen?'))edit(()=>{upgradePlan(x);data=x;filter=0;subject=''},'Sicherung geladen')}catch{error('Ungültige Sicherung.')}}
-let seconds=2700,end=0,current=null
-function tick(){if(end){seconds=Math.max(0,Math.ceil((end-Date.now())/1000));if(!seconds)end=0}let time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');$('focusBtn').innerHTML=ic('timer')+(end||current?time:'Fokus');if($('time')){$('time').textContent=time;$('start').textContent=end?'Pause':seconds?'Start':'Neu starten'}}
+const alertKey=key+'-focus-alerts'
+let seconds=2700,end=0,current=null,alertsEnabled=false
+try{alertsEnabled=localStorage.getItem(alertKey)==='on'}catch{}
+function canNotify(){
+ return window.isSecureContext&&'Notification' in window&&typeof Notification.requestPermission==='function'
+}
+function alertSettings(){
+ const supported=canNotify(),blocked=supported&&Notification.permission==='denied'
+ const active=supported&&Notification.permission==='granted'&&alertsEnabled
+ return `<div><label class="notify-choice"><input type="checkbox" id="notifyEnd" onchange="setAlerts(this)" ${active?'checked':''} ${!supported||blocked?'disabled':''}>Bei Ablauf benachrichtigen</label>
+ <div id="notifyHint" class="muted" role="status">${!supported?'Hier sind nur Hinweise in der App möglich.':blocked?'Benachrichtigungen sind in den Website-Einstellungen blockiert.':'Lass den Tab geöffnet. Im Hintergrund kann die Meldung später erscheinen.'}</div></div>`
+}
+async function setAlerts(box){
+ const hint=$('notifyHint')
+ box.disabled=true
+ try{
+  if(box.checked&&Notification.permission!=='granted'){
+   await Notification.requestPermission()
+  }
+  alertsEnabled=box.checked&&Notification.permission==='granted'
+  hint.textContent=alertsEnabled?'Aktiv in diesem Browser. Lass den Tab geöffnet.':box.checked?'Keine Freigabe. Der Hinweis erscheint nur in der App.':'Benachrichtigungen ausgeschaltet.'
+ }catch{
+  alertsEnabled=false
+  hint.textContent='Benachrichtigungen sind hier nicht verfügbar.'
+ }
+ box.checked=alertsEnabled
+ box.disabled=Notification.permission==='denied'
+ try{localStorage.setItem(alertKey,alertsEnabled?'on':'off')}catch{}
+ if(alertsEnabled)prepareAlerts().catch(()=>{})
+}
+async function prepareAlerts(){
+ if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  await navigator.serviceWorker.register('./focus-worker.js')
+  return navigator.serviceWorker.ready
+ }
+}
+async function focusFinished(){
+ const title='Lerncourt · Fokuszeit beendet',options={body:'Dein Timer ist abgelaufen. Zeit für eine Pause!'}
+ notify('Fokuszeit beendet. Zeit für eine Pause!')
+ if(!alertsEnabled||!canNotify()||Notification.permission!=='granted')return
+ try{
+  const registration=await prepareAlerts()
+  if(registration&&registration.showNotification){
+   await registration.showNotification(title,options)
+   return
+  }
+ }catch{}
+ try{
+  const message=new Notification(title,options)
+  message.onclick=()=>{window.focus();message.close()}
+ }catch{
+  if($('notifyHint'))$('notifyHint').textContent='Der Browser konnte die Meldung nicht anzeigen.'
+ }
+}
+function tick(){
+ if(end){
+  seconds=Math.max(0,Math.ceil((end-Date.now())/1000))
+  if(!seconds){end=0;focusFinished()}
+ }
+ const time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
+ $('focusBtn').innerHTML=ic('timer')+(end||current||!seconds?time:'Fokus')
+ if($('time')){
+  $('time').textContent=time
+  $('timerResult').textContent=seconds?'':'Fokuszeit beendet. Zeit für eine Pause!'
+  $('start').textContent=end?'Pause':seconds?'Start':'Neu starten'
+ }
+}
+document.addEventListener?.('visibilitychange',tick)
 function timerUI(id){if(id&&id!==current){if(end&&!confirm('Laufenden Timer ersetzen?'))return;end=0;current=id;seconds=task(id).m*60}
-let t=task(current);modal('Fokuszeit',`<h3>${esc(t?.n||'Freies Lernen')}</h3>${guide(t)}<div class="timer" id="time"></div><div class="row" style="justify-content:center">${[15,25,45].map(n=>btn(n+' min','end=0;seconds='+n*60+';tick()')).join('')}</div><button type="button" id="start" class="btn primary" onclick="if(!seconds)seconds=${(t?.m||45)*60};end=end?0:Date.now()+1000*seconds;tick()"></button>${btn('Zurücksetzen','seconds='+(t?.m||45)*60+';end=0;tick()')}${t&&!t.done?btn('Block abschliessen','end=0;current=null;seconds=2700;toggle('+t.id+');tick()'):''}`);tick()}
+let t=task(current);modal('Fokuszeit',`<h3>${esc(t?.n||'Freies Lernen')}</h3>${guide(t)}<div class="timer" id="time"></div><div role="status" id="timerResult"></div><div class="row" style="justify-content:center">${[15,25,45].map(n=>btn(n+' min','end=0;seconds='+n*60+';tick()')).join('')}</div>${alertSettings()}<button type="button" id="start" class="btn primary" onclick="if(!seconds)seconds=${(t?.m||45)*60};end=end?0:Date.now()+1000*seconds;tick()"></button>${btn('Zurücksetzen','seconds='+(t?.m||45)*60+';end=0;tick()')}${t&&!t.done?btn('Block abschliessen','end=0;current=null;seconds=2700;toggle('+t.id+');tick()'):''}`);tick()}
 if(upgradePlan(data)&&hasLocalPlan)try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}
 setInterval(tick,500);tick();render()
 </script><script src="./sync.js?v=2"></script></html>

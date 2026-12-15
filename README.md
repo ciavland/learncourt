@@ -58,3 +58,9 @@ Auf GitHub Pages beim ersten Besuch das gemeinsame Passwort eingeben. Lerncourt 
 Der Browser speichert die Anmeldeberechtigung und den Plan lokal. «Synchronisiert» → «Abmelden» entfernt die Berechtigung. Der lokale Plan bleibt auf dem Gerät. Die App prüft beim Speichern, beim Wechsel in den Tab und alle 30 Sekunden auf Änderungen. Zugangsdaten sind weder im JSON-Export noch im Offline-Download enthalten. Wer eine solche Kopie besitzt, kann ihren Inhalt offline lesen.
 
 Der Worker nutzt die Secrets PLAN_PASSWORD und PLAN_KEY sowie D1 mit schema.sql. Ein Wechsel eines der Secrets macht bisherige Anmeldungen ungültig. Der gemeinsame Plan in D1 ist serverseitig geschützt. Die statischen Dateien mit dem ursprünglichen Plan bleiben öffentlich. Die eigenständige Offline-Version braucht keine Anmeldung.
+
+## Fokuszeit und Meldungen
+
+Über ▶ auf einer Karte öffnet sich der Timer mit der Blockdauer. «Bei Ablauf benachrichtigen» aktiviert nach Freigabe eine Systemmeldung für diesen Browser. Der Schalter bleibt lokal gespeichert. Die Meldung enthält keine Lerninhalte. Ohne Freigabe bleibt der Hinweis in der App. Der Timer markiert den Block nicht automatisch als erledigt.
+
+Den Tab bis zum Ablauf geöffnet lassen. Neuladen oder Schliessen beendet den Timer. Hintergrundtabs und Geräte im Ruhezustand können die Meldung verzögern. Auf iOS erfordern Webbenachrichtigungen eine unterstützte, zum Home-Bildschirm hinzugefügte Web-App. Der Service Worker focus-worker.js zeigt Meldungen an und öffnet beim Antippen die App. Er speichert keine Plandaten und lädt keine Seiten aus einem Cache. Der Browsercheck mit node verification/focus.cjs testet die Freigabe und die Ablehnung auf dem lokalen Server an Port 3000.
