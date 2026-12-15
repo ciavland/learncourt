@@ -70,3 +70,13 @@ Den Tab bis zum Ablauf geöffnet lassen. Neuladen oder Schliessen beendet den Ti
 Die Leiste über dem Wochenplan springt direkt zum gewählten Wochentag. Im Lernboard führt sie zu den vier Spalten. Mit ↑ gelangst du wieder zur Hauptnavigation. Zum Verschieben auf einen anderen Tag die Karte öffnen und ihr Datum ändern. Innerhalb eines Tages oder einer Spalte die Pfeile auf der Karte nutzen.
 
 Für die mobilen Tests muss die lokale App auf Port 3000 laufen. `node verification/mobile.cjs` prüft neun Bildschirmgrössen und Touchabläufe in Chromium. `node verification/mobile.cjs webkit` wiederholt sie mit einer installierten Playwright-WebKit-Engine. Der Test nutzt isolierte Browserdaten und greift auf keinen gemeinsamen Plan zu. Die Tests simulieren Mobilbrowser. Bildschirmtastaturen, Benachrichtigungen im Ruhezustand und die systemeigene Dateiauswahl können sich auf realen Geräten anders verhalten.
+
+## Stoff und Lernfortschritt
+
+Alle Ergänzungen sind freiwillig. Bestehende Blöcke lassen sich weiterhin direkt über ▶ starten oder mit dem Haken abschliessen.
+
+- Unter «Prüfungen» die passende Prüfung anhand von Fach und Datum öffnen. «Stoff, Lernziele und Noten» aufklappen. Pro Zeile ein Thema eintragen. Bei Materialien können Seiten, Dateinamen oder Links als Text hinterlegt werden. Noten sind optional und verwenden die Skala 1 bis 6.
+- Unter «Fortschritt je Thema» lässt sich ein Block mit dem gewählten Thema anlegen. Bestehende Blöcke können unter «Lernauftrag und Checkliste» einem Thema zugeordnet werden. Gleiche Themennamen innerhalb derselben Prüfung werden zusammengefasst. Eine Umbenennung im Prüfungsstoff ändert bestehende Zuordnungen nicht.
+- Beim Üben in der Fokusansicht werden abgehakte Schritte und die freiwillige Selbsteinschätzung sofort gespeichert. Erneutes Antippen hebt die Bewertung auf. Die Themenübersicht zeigt erledigte Blöcke und Schritte sowie die letzte Einschätzung und die Rückmeldungen. Ein Block bleibt bis zum manuellen Abschluss offen.
+- Beim Kopieren bleiben Lernziel, Aufgaben und Erfolgskriterium erhalten. Häkchen und Bewertung beginnen neu. Der gemeinsame Plan und die JSON-Sicherung enthalten die neuen Felder. Alle angemeldeten Geräte können auch eingetragene Noten sehen.
+- Mit dem lokalen Server auf Port 3000 testet `node verification/study.cjs` diese Abläufe in Chromium und `node verification/study.cjs webkit` in WebKit.

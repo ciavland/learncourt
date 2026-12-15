@@ -103,7 +103,7 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  await page.evaluate(()=>{filter=0;subject='';go(1);week='2027-01-04';render()});
  await page.evaluate(()=>block(20000));
  assert.equal(await page.getByLabel('Prüfung oder Übungsbereich').inputValue(),'-101');
- await page.getByLabel('Stoff, Lernziele und Notizen').fill('Test: IU-Stück');
+ await page.getByLabel('Notizen',{exact:true}).fill('Test: IU-Stück');
  await page.getByRole('button',{name:'Speichern',exact:true}).click();
  assert.equal(await page.evaluate(()=>task(20000).notes),'Test: IU-Stück');
  await page.evaluate(()=>{week='2027-01-04';render()});
@@ -122,7 +122,7 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  await page.getByRole('button',{name:'Speichern',exact:true}).click();
  assert.match(await page.locator('#err').innerText(),/Tagesbudget überschritten/);
  await page.getByLabel('Minuten',{exact:true}).fill('45');
- await page.getByLabel('Stoff, Lernziele und Notizen').fill('Browserprüfung – Testnotiz');
+ await page.getByLabel('Notizen',{exact:true}).fill('Browserprüfung – Testnotiz');
  await page.getByRole('button',{name:'Speichern',exact:true}).click();
  await page.reload();assert.equal(await page.evaluate(()=>task(300).notes),'Browserprüfung – Testnotiz');
  await page.evaluate(()=>toggle(300));assert(await page.evaluate(()=>task(300).done));

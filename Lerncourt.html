@@ -165,7 +165,6 @@ body:has(dialog[open]){overflow:hidden}
  .tools select.push{font-size:14px}
  .tools b{font-size:13px;letter-spacing:-.3px}
  nav button{gap:2px}
- .timer+div+.row{gap:4px}
  dialog .btn{padding-inline:9px}
 }
 @media(max-height:480px){
@@ -174,6 +173,44 @@ body:has(dialog[open]){overflow:hidden}
  .locked body:before{display:none}
  .locked dialog{margin:auto}
 }
+.study-box,.reference{border:1px solid #dae6e7;background:#f5f9f9;border-radius:12px;padding:13px;font-size:14px}
+.study-box{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.study-box h3,.reference summary{color:#006554;font-weight:700}
+.reference summary{cursor:pointer}
+.reference div,.feedback{white-space:pre-wrap;margin-top:7px}
+.reference div,.feedback,.topic-row,.notify-choice{overflow-wrap:anywhere}
+.study-badge,.level{background:#e1f3ec;color:#126352;border-radius:7px;padding:4px 7px;font-size:12px}
+.study-badge{margin-bottom:8px;width:fit-content;max-width:100%}
+.topic-row{border-top:1px solid #d6e3df;padding-top:10px}
+.topic-row .track,.topic-row button{margin-top:6px}
+.topic-row .muted{margin-top:4px}
+.level{display:inline-block;margin-left:5px}
+.step-line{display:flex;gap:6px;align-items:center;margin:7px 0}
+.step-line input[type=checkbox]{width:23px;height:23px;min-height:0;margin:0;flex:none;accent-color:#007966}
+.step-line button,.notify-choice input{flex:none}
+.step-line input:checked+input{text-decoration:line-through;color:#58736b}
+#syllabus:empty,#topicReport:empty{display:none}
+.setup>summary{padding:12px;background:#edf5f4;color:#006554;border-radius:9px;cursor:pointer;font-size:14px;font-weight:600}
+.setup[open]>summary{margin-bottom:6px}
+.level-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+.level-buttons button{min-height:44px;padding:4px 1px;font-size:13px;border:1px solid #ccd9da;border-radius:9px;background:white;color:#193d48}
+.level-buttons button[aria-pressed=true]{background:#007966;color:white;border-color:#007966}
+.focus-extra summary{cursor:pointer;font-size:14px;color:#006554;padding:8px 0}
+.study-box .notify-choice{min-height:42px;font-weight:500}
+.study-box .notify-choice:has(:checked){color:#006b55;text-decoration:line-through}
+.study-box .notify-choice input{flex:none;width:21px;height:21px}
+
+@media(max-width:600px){.study-box{padding:10px}.step-line input[type=text]{padding-inline:7px}}
+.focus-bar,.durations{display:flex;align-items:center;gap:8px}
+.focus-bar .timer{font-size:clamp(30px,9vw,48px);line-height:1.15}
+.focus-bar .primary,.durations button{flex:1}
+.focus-bar .restart{font-size:22px;padding:0;width:44px;min-height:44px}
+.durations button{padding:5px 2px}
+#form:has(.focus-bar){gap:10px}
+#form:has(.focus-bar) .study-box{gap:8px}
+#form:has(.focus-bar) .feedback{margin-top:0}
+#form:has(.focus-bar) .notify-choice{cursor:pointer}
+#form:has(.focus-bar) #notifyHint{margin-top:0}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
 <main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="jumps" role="group" aria-label="Schnellnavigation"></div><div id="board"></div></main>
@@ -216,7 +253,7 @@ const practiceAreas=[{id:-101,n:'Instrumentalunterricht (IU)',s:'Klavier · IU',
 const deadline=a=>a.d||'9999-12-31'
 const exam=id=>data.ex.find(a=>a.id===id)||practiceAreas.find(a=>a.id===id),task=id=>data.tasks.find(a=>a.id===id),on=d=>data.tasks.filter(a=>a.d===d),forEx=id=>data.tasks.filter(t=>t.e===id||(t.e===data.ex.find(a=>a.id===id)?.practiceArea&&t.d<deadline(exam(id)))),done=a=>a.filter(t=>t.done).length,track=a=>`<div class="track"><b style="width:${100*done(a)/(a.length||1)}%"></b></div>`
 function notify(msg,back=false){clearTimeout(timeout);$('toast').hidden=false;$('toast').innerHTML=esc(msg)+(back?'<button onclick="data=undo;save()">Rückgängig</button>':'');timeout=setTimeout(()=>$('toast').hidden=true,6000)}
-function save(msg){try{localStorage.setItem(key,JSON.stringify(data));local=true}catch{local=false}$('dlg').close();render();window.planSaved?.();if(msg)notify(msg,true);else $('toast').hidden=true}
+function save(msg,keepOpen=false){try{localStorage.setItem(key,JSON.stringify(data));local=true}catch{local=false}if(!keepOpen)$('dlg').close();render();window.planSaved?.();if(msg)notify(msg,true);else $('toast').hidden=true}
 function edit(fn,msg='Gespeichert'){undo=structuredClone(data);fn();save(msg)}
 const colors={'Klavier · IU':['#eee4ff','#66419b'],'Klavier · EnZ':['#e4f1ff','#285d92'],Italienisch:['#ede6ff','#6943ab'],Latein:['#ffebd6','#9d4b10'],Physik:['#dceeff','#1f62ac'],Deutsch:['#fce1ea','#ae345c'],Englisch:['#d6f4eb','#006756'],Mathe:['#ffe4dc','#b14221'],Musik:['#ffefb9','#855e00'],Chemie:['#e4e7ff','#534eb3'],Geografie:['#eaf3ce','#526d20']}
 function tag(s){let [bg,fg]=Object.hasOwn(colors,s)?colors[s]:['#dcf3f4','#09626a'];return `<span class="tag" style="--bg:${bg};--fg:${fg}">${esc(s)}</span>`}
@@ -353,7 +390,7 @@ download([...lines,'END:VCALENDAR',''].join('\r\n'),'Lernzeiten.ics','text/calen
 function guide(t){return t?.tip?'<div style="font-size:14px;background:#e5f5ee;padding:13px;border-radius:10px"><b>So übst du</b><br>'+esc(t.tip)+'</div>':''}
 function card(t,index,list=[]){let a=exam(t.e);return `<article class="card ${isPractice(t)?'practice':''} ${t.done?'done':''}" data-id="${t.id}" draggable=true ondragstart="drag=${t.id};event.dataTransfer.setData('text/plain',drag)" ondragend="endDrag()" onclick="block(${t.id})" tabindex=0 onkeydown="cardKey(event,this)">
 <div class="row">${tag(a.s)}${btn(t.done?ic('check',14):'',`event.stopPropagation();toggle(${t.id})`,'push check '+(t.done?'checked':''),t.done?'Wieder öffnen':'Erledigen')}</div>
-<h3>${esc(t.n)}</h3><div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push play-block','Fokus starten')}</div>${list.length>1?`<div class="moves"><button type="button" aria-label="Nach oben" ${index===0?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),-1)">↑</button><button type="button" aria-label="Nach unten" ${index===list.length-1?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),1)">↓</button></div>`:''}</article>`}
+<h3>${esc(t.n)}</h3>${studyBadge(t)}<div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push play-block','Fokus starten')}</div>${list.length>1?`<div class="moves"><button type="button" aria-label="Nach oben" ${index===0?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),-1)">↑</button><button type="button" aria-label="Nach unten" ${index===list.length-1?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),1)">↓</button></div>`:''}</article>`}
 function toggle(id){let t=task(id);if(!t)return;edit(()=>t.done=!t.done,t.done?'Wieder offen':'Lernblock erledigt ✓')}
 // Keep chronological task storage. Only the board can span multiple dates.
 function boardCards(list,k){
@@ -472,7 +509,7 @@ let b=$('board');b.className=view===1?'week':'grid'
 if(!view)b.innerHTML=['Diese Woche','Nächste Woche','Später','Erledigt'].map((s,k)=>{let a=boardCards(arr.filter(t=>bucket(t)===k),k),d=add(week,k*7);return `<section class="col" ${zone(k)}><div class="row colhead">${ic(['cal','cal','stack','circle'][k],19,['#008a77','#397ac8','#8463c6','#399668'][k])}<h3>${s}</h3><span class="count">${a.length}</span>${k<3?btn(ic('plus'),"block(null,null,'"+d+"')",'push','Lernblock hinzufügen'):''}</div><div class="muted" style="margin:-7px 5px 14px">${k<2?fmt(d)+' – '+fmt(add(d,6)):k===2?'Ab '+fmt(d):'Abgeschlossen'} · ${duration(sum(a))}</div>${a.length?a.slice(0,expanded[k]?undefined:6).map(card).join(''):`<div class="empty">${k===3?medal:ic('cal',34,'#8297a5')}<h3>${k===3?'Dein erster Erfolg wartet':'Noch nichts geplant'}</h3><p class="muted">${k===3?'Hake einen Block ab oder ziehe ihn hierher.':'Ziehe einen Lernblock hierher.'}</p></div>`}${a.length>6?btn(expanded[k]?'Weniger anzeigen':(a.length-6)+' weitere anzeigen','expanded['+k+']=!expanded['+k+'];render()','more'):''}</section>`}).join('')
 if(view===1)$('tools').insertAdjacentHTML('beforeend','<div class="muted" style="width:100%">Gesamt ohne Pausen. Beim Verschieben zählen Pausen und Puffer mit.</div>')
 if(view===1)b.innerHTML=Array.from({length:7},(_,i)=>{let d=add(week,i),a=arr.filter(t=>t.d===d);return `<section class="col" ${zone(d)}><div class="day"><div class="row"><b>${when(d)}</b>${btn(ic('plus'),"block(null,null,'"+d+"')",'push','Hinzufügen')}</div>${daySummary(d)}</div>${data.ex.filter(e=>e.d===d).map(e=>btn(esc(e.n),'examUI('+e.id+')','due')).join('')}${weekTimeline(d,a)}</section>`}).join('')
-if(view===2)b.innerHTML=data.ex.filter(a=>!subject||a.s===subject).map(a=>{let t=forEx(a.id);return `<article class="exam" tabindex=0 onkeydown="if(event.key==='Enter')examUI(${a.id})" onclick="examUI(${a.id})"><div class="row wrap">${tag(a.s)}<small class="push">${a.d?when(a.d):'Datum offen'}</small></div><h3>${esc(a.n)}</h3>${track(t)}<small>${done(t)} / ${t.length} Blöcke · ${duration(sum(t))}</small></article>`}).join('')||'Noch keine Termine.'
+if(view===2)b.innerHTML=data.ex.filter(a=>!subject||a.s===subject).map(a=>{let t=forEx(a.id);return `<article class="exam" tabindex=0 onkeydown="if(event.key==='Enter')examUI(${a.id})" onclick="examUI(${a.id})"><div class="row wrap">${tag(a.s)}<small class="push">${a.d?when(a.d):'Datum offen'}</small></div><h3>${esc(a.n)}</h3>${a.level||a.result?'<div class="study-badge">'+esc([a.level,a.result?'Note '+a.result:''].filter(Boolean).join(' · '))+'</div>':''}${track(t)}<small>${done(t)} / ${t.length} Blöcke · ${duration(sum(t))}</small></article>`}).join('')||'Noch keine Termine.'
 if(data.examPending?.length)$('tools').insertAdjacentHTML('beforeend','<div class="note">Die zusätzliche Essayvorbereitung passt an '+data.examPending.map(fmt).join(', ')+' nicht in deinen bearbeiteten Plan. Bitte passende Lernblöcke für Italienisch Essay ergänzen.</div>')
 if(data.practicePending?.length)$('tools').insertAdjacentHTML('beforeend','<div class="note">Klavier passt an '+data.practicePending.map(fmt).join(', ')+' nicht in deinen bearbeiteten Plan. Bitte einen passenden Tag wählen. '+btn('Einplanung erneut versuchen','edit(()=>{data.practiceVersion=0;addPracticePlan(data)})')+'</div>')
 if(!local)$('tools').insertAdjacentHTML('beforeend','<div class="note">Speichern blockiert. Bitte über Einstellungen exportieren.</div>')
@@ -482,11 +519,118 @@ const medal=`<svg width="98" height="88" viewBox="0 0 100 90"><path d="M28 27h-1
 function shift(n){week=add(week,n);render()}
 
 
-const dlg=$('dlg'),field=(label,id,v,type='text',attrs='required')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(v)}" ${attrs}></label>`,notes=v=>`<label>Stoff, Lernziele und Notizen<textarea id="notes" rows="3" placeholder="Kapitel, Seiten, offene Fragen …">${esc(v)}</textarea></label>`,val=id=>$(id).value.trim(),submit=n=>`<button class="btn primary push">${n||'Speichern'}</button>`
+const dlg=$('dlg'),field=(label,id,v,type='text',attrs='required')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(v)}" ${attrs}></label>`,notes=v=>`<label>Notizen<textarea id="notes" rows="3" placeholder="Eigene Notizen …">${esc(v)}</textarea></label>`,val=id=>$(id).value.trim(),submit=n=>`<button class="btn primary push">${n||'Speichern'}</button>`
 function modal(title,body,fn){dlg.innerHTML=`<form id="form"><div class="row"><h2>${title}</h2>${btn(ic('close'),'dlg.close()','icon push','Schliessen')}</div>${body}<span class="warning" id="err"></span></form>`;$('form').onsubmit=e=>{e.preventDefault();fn?.()};if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function error(s){$('err').textContent=s;$('err').scrollIntoView({block:'nearest'})}
-function block(id,e,d,period='auto'){
+const confidenceLabels=['Unsicher','Geht so','Sicher']
+function confidenceField(id,value,title='Wie sicher fühlst du dich?'){
+ return `<label>${title}<select id="${id}"><option value="">Noch offen</option>${confidenceLabels.map(n=>`<option ${n===value?'selected':''}>${n}</option>`).join('')}</select></label>`
+}
+function area(label,id,value,example){
+ return `<label>${label}<textarea id="${id}" rows="2" placeholder="${example}">${esc(value)}</textarea></label>`
+}
+function courseFields(a){
+ return `<details class="setup" id="courseSetup"><summary>Stoff, Lernziele und Noten</summary><section class="study-box">
+ ${area('Prüfungsstoff · ein Thema pro Zeile','syllabusText',a?.syllabus,'Kapitel, Themen oder Stücke')}
+ ${area('Lernziele','goals',a?.goals,'Was sollst du können?')}
+ ${area('Materialien','materials',a?.materials,'Buchseiten, Arbeitsblätter oder Links')}
+ ${field('Prüfungsform','format',a?.format,'text','placeholder="z. B. schriftlich oder mündlich"')}
+ <div class="row wrap">${field('Aktuelle Fachnote','grade',a?.grade,'number','min="1" max="6" step="any" placeholder="1 bis 6"')}${field('Prüfungsnote','result',a?.result,'number','min="1" max="6" step="any" placeholder="Nach der Prüfung"')}</div>
+ ${confidenceField('level',a?.level,'Selbsteinschätzung zur Prüfung')}</section></details>`
+}
+function courseFor(id){
+ return data.ex.find(a=>a.practiceArea===id)||exam(id)
+}
+function topics(a){
+ return (a?.syllabus||'').split('\n').map(s=>s.trim()).filter(Boolean)
+}
+function topicGroups(a,list){
+ const groups=new Map()
+ function group(name){
+  const key=name.toLocaleLowerCase('de-CH')
+  if(!groups.has(key))groups.set(key,{name,items:[]})
+  return groups.get(key)
+ }
+ topics(a).forEach(group)
+ for(const t of list){
+  if(!t.topic&&!t.confidence&&!t.steps?.length&&!t.feedback)continue
+  group(t.topic||t.n).items.push(t)
+ }
+ return [...groups.values()]
+}
+function stepCount(t){
+ return t.steps?.length?done(t.steps)+'/'+t.steps.length+' Schritte':''
+}
+function topicProgress(a,list){
+ const groups=topicGroups(a,list)
+ if(!groups.length)return ''
+ return `<details id="report" class="setup"><summary>Fortschritt je Thema · ${groups.length}</summary><section class="study-box">${groups.map(({name,items},index)=>{
+  const last=items.filter(t=>t.confidence).sort((x,y)=> (y.ratedAt||0)-(x.ratedAt||0))[0]
+  const steps=items.flatMap(t=>t.steps||[])
+  return `<div class="topic-row"><b>${esc(name)}</b>${last?'<span class="level">'+esc(last.confidence)+'</span>':''}
+  <div class="muted">${items.length?done(items)+'/'+items.length+' Blöcke erledigt':'Noch kein Block'}${steps.length?' · '+done(steps)+'/'+steps.length+' Schritte':''}</div>
+  ${items.length?track(items):''}${items.filter(t=>t.feedback).map(t=>`<div class="feedback"><small>${when(t.d)}</small> ${esc(t.feedback)}</div>`).join('')}
+  ${btn('+ Block zu diesem Thema','openRelated(null,'+index+')','btn')}</div>`
+ }).join('')}</section></details>`
+}
+function reference(a){
+ if(!a)return ''
+ const lines=[['Stoff',a.syllabus],['Lernziele',a.goals],['Materialien',a.materials],['Notizen',a.notes]].filter(([,v])=>v)
+ return lines.length?`<details class="reference"><summary>${esc(a.n)} · Stoff und Material</summary>${lines.map(([name,v])=>`<div><b>${name}</b><br>${esc(v)}</div>`).join('')}</details>`:''
+}
+function studyBadge(t){
+ const text=[t.topic,stepCount(t),t.confidence].filter(Boolean).join(' · ')
+ return text?'<div class="study-badge">'+esc(text)+'</div>':''
+}
+function stepRow(step={}){
+ return `<div class="step-line"><input type="checkbox" aria-label="Schritt erledigt" ${step.done?'checked':''}><input type="text" aria-label="Teilschritt" value="${esc(step.text)}" placeholder="Was ist zu tun?">${btn(ic('close'),'this.closest(".step-line").remove()','icon','Schritt entfernen')}</div>`
+}
+function addStep(){
+ $('steps').insertAdjacentHTML('beforeend',stepRow())
+ $('steps').lastElementChild.querySelector('input[type=text]').focus()
+}
+function blockFields(t){
+ return `<details class="setup" id="taskSetup" ${t?.topic&&!t.id?'open':''}><summary>Lernauftrag und Checkliste${t?.steps?.length?' · '+stepCount(t):''}</summary><section class="study-box">
+ <label>Thema<input id="topic" list="suggestedTopics" value="${esc(t?.topic)}" placeholder="Thema wählen oder eingeben"></label>
+ <datalist id="suggestedTopics"></datalist>
+ ${area('Lernziel für diesen Block','goal',t?.goal,'Das möchte ich am Ende können')}
+ <div><b>Checkliste</b><div id="steps">${(t?.steps||[]).map(stepRow).join('')}</div>${btn('+ Schritt hinzufügen','addStep()','btn')}</div>
+ ${area('Erfolgskriterium','criterion',t?.criterion,'Woran erkennst du, dass du dein Ziel erreicht hast?')}
+ ${confidenceField('confidence',t?.confidence)}
+ ${area('Rückmeldung','feedback',t?.feedback,'Was lief gut? Was möchtest du wiederholen?')}</section></details>`
+}
+function readStudy(t){
+ const steps=[...$('steps').children].map(row=>({text:row.querySelector('input[type=text]').value.trim(),done:row.querySelector('input[type=checkbox]').checked})).filter(s=>s.text)
+ const confidence=val('confidence')
+ return {topic:val('topic'),goal:val('goal'),criterion:val('criterion'),feedback:val('feedback'),steps,confidence,ratedAt:confidence?(confidence===t?.confidence?t.ratedAt||Date.now():Date.now()):0}
+}
+function focusStudy(t){
+ if(!t)return ''
+ const rows=(t.steps||[]).map((s,i)=>`<label class="notify-choice"><input type="checkbox" ${s.done?'checked':''} onchange="focusChange(${i},this.checked)">${esc(s.text)}</label>`).join('')
+ return `${reference(courseFor(t.e))}<section class="study-box">${t.topic?'<b>'+esc(t.topic)+'</b>':''}
+ ${t.goal?'<div class="feedback"><b>Lernziel</b><br>'+esc(t.goal)+'</div>':''}
+ ${rows?'<div><b id="stepCount">'+stepCount(t)+'</b>'+rows+'</div>':''}
+ ${t.criterion?'<div class="feedback"><b>Erfolgskriterium</b><br>'+esc(t.criterion)+'</div>':''}
+ <div role="group" aria-label="Selbsteinschätzung">Wie sicher fühlst du dich?
+ <div class="level-buttons">${confidenceLabels.map((label,i)=>`<button type="button" aria-pressed="${t.confidence===label}" onclick="rateBlock(${i})">${label}</button>`).join('')}</div></div>
+ <details class="focus-extra"><summary>${t.feedback?'Rückmeldung ansehen':'Rückmeldung ergänzen'}</summary><textarea aria-label="Rückmeldung" rows="2" id="focusFeedback" onchange="focusChange('feedback',this.value)" placeholder="Was bleibt offen?">${esc(t.feedback)}</textarea></details></section>`
+}
+function rateBlock(i){
+ const value=task(current).confidence===confidenceLabels[i]?'':confidenceLabels[i]
+ focusChange(null,value)
+ document.querySelectorAll('.level-buttons button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===value)))
+}
+function focusChange(index,value){
+ const t=task(current)
+ if(!t)return
+ if(index==='feedback')t.feedback=value.trim()
+ else if(index===null){t.confidence=value;t.ratedAt=value?Date.now():0}
+ else{t.steps[index].done=value;$('stepCount').textContent=stepCount(t)}
+ save(null,true)
+}
+function block(id,e,d,period='auto',seed=null){
 if(!data.ex.length)return examUI()
+let flip=false
 let t=task(id),a=exam(t?.e||e||filter)||[...data.ex,...practiceAreas].find(x=>(!subject||subject===x.s)&&deadline(x)>(d||week))||data.ex[0],dt=d||t?.d||(week>=deadline(a)?add(a.d,-1):week)
 modal(t?'Lernblock bearbeiten':'Neuer Lernblock',`
 <label>Prüfung oder Übungsbereich<select id="eid" onchange="previewDay()">${[...data.ex,...practiceAreas].map(x=>`<option value="${x.id}" ${x===a?'selected':''}>${esc(x.n)}${x.practice?' · Klavier':x.d?' · '+fmt(x.d):' · Datum offen'}</option>`).join('')}</select></label>
@@ -495,12 +639,13 @@ ${field('Aufgabe','name',t?.n||'','text','required placeholder="Was möchtest du
 <div class="row">${field('Datum','dt',dt,'date','required onchange="previewDay()"')}${field('Minuten','mins',t?.m||45,'number','min=1 max=480 required oninput="previewDay()"')}</div><div class="row wrap" id="fixed"></div><label id="periodLabel">Zeitfenster<select id="period" onchange="previewDay()"><option value="auto">Automatisch</option><option value="before">Vor Basketball</option><option value="after">Nach Basketball</option></select></label>
 <div id="windowInfo" class="muted"></div><div id="load" class="muted"></div>
 <label>Lernmethode<select id="method">${['Instrument üben','Stoff erarbeiten','Karteikarten','Übungen lösen','Frei erklären','Prüfung simulieren','Fehler korrigieren','Schreiben','Vortrag proben','Projektarbeit','Eigene Methode'].map(m=>`<option ${m===(t?.method||method(t?.n||''))?'selected':''}>${m}</option>`).join('')}</select></label>
-${guide(t)}${notes(t?.notes)}<div class="row wrap actions">${t?btn('Löschen','removeItem('+id+')','warning')+btn('Kopieren','copyBlock('+id+')')+btn(t.done?'Öffnen':'Erledigt','toggle('+id+')'):''}${submit()}</div>`,()=>{
+${guide(t)}${blockFields(t||seed)}${notes(t?.notes)}<div class="row wrap actions">${t?btn('Löschen','removeItem('+id+')','warning')+btn('Kopieren','copyBlock('+id+')')+btn(t.done?'Öffnen':'Erledigt','finishEdit()'):''}${submit()}</div>`,()=>{
 let a=exam(+val('eid')),date=val('dt');if(!val('name'))return error('Aufgabe fehlt.');if(date>=deadline(a)||date<data.start)return error('Bitte wähle einen Tag vom '+fmt(data.start)+' bis '+fmt(add(a.d,-1))+'.')
 const proposed=proposedDay(date,t,+val('mins'),val('period'))
 if(!proposed.fits)return error('Tagesbudget überschritten: '+conflictText(proposed)+' Dauer kürzen oder einen anderen Zeitraum wählen.')
-let obj={id:id||Date.now(),d:date,period:val('period'),e:a.id,n:val('name'),m:+val('mins'),notes:val('notes'),method:val('method')};edit(()=>{if(t){if(t.method!==obj.method||obj.e!==t.e)t.tip='';Object.assign(t,obj);}else data.tasks.push(obj);if(subject)subject=a.s;if(filter)filter=a.practice?0:a.id;if(view===1)week=mon(date)},'Gespeichert für '+when(date))})
+let obj={id:id||Date.now(),d:date,period:val('period'),e:a.id,n:val('name'),m:+val('mins'),notes:val('notes'),method:val('method'),...readStudy(t)};edit(()=>{if(t){if(flip)t.done=!t.done;if(t.method!==obj.method||obj.e!==t.e)t.tip='';Object.assign(t,obj);}else data.tasks.push(obj);if(subject)subject=a.s;if(filter)filter=a.practice?0:a.id;if(view===1)week=mon(date)},'Gespeichert für '+when(date))})
 function method(n){return /Voci|Wörter|Wortschatz|Karten|Lernkarten/.test(n)?'Karteikarten':/Fehler|korrigieren/.test(n)?'Fehler korrigieren':/Probeprüfung|Probeklausur|test|auf Zeit/.test(n)?'Prüfung simulieren':/Vortrag|Generalprobe/.test(n)?'Vortrag proben':/Projekt|Rohfassung|Hauptteil/.test(n)?'Projektarbeit':/erklären|abrufen/.test(n)?'Frei erklären':/schreiben|Aufsatz|Essay|Einleitung/.test(n)?'Schreiben':/rechnen|lösen|üben|trainieren/.test(n)?'Übungen lösen':'Stoff erarbeiten'}
+window.finishEdit=()=>{flip=true;$('form').requestSubmit();flip=false}
 $('period').value=t?.period||period
 window.previewDay=()=>{
  const d=val('dt'),x=exam(+val('eid')),late=eveningStart(d),minutes=+val('mins')
@@ -508,23 +653,39 @@ window.previewDay=()=>{
  if(!late)$('period').value='auto'
  $('windowInfo').textContent=busy[d]?.[2]?'Vor Basketball bis '+hm(bounds(d)[1])+' Uhr. '+(late?'Danach von '+hm(late)+' bis 23:00 Uhr.':'Nach dem Training bleibt bis 23 Uhr keine Lernzeit.'):''
  const budget=proposedDay(d,t,minutes,val('period')),m=sum(school(on(d).filter(z=>z!==t)))+(x.practice?0:minutes);
- $('fixed').innerHTML=timetable(d);$('syllabus').textContent=x.notes||'';
+ $('fixed').innerHTML=timetable(d);const course=courseFor(x.id)
+ $('syllabus').innerHTML=reference(course)
+ const choices=new Set([...topics(course),...forEx(course.id).map(item=>item.topic).filter(Boolean)])
+ $('suggestedTopics').innerHTML=[...choices].map(name=>'<option value="'+esc(name)+'"></option>').join('')
  $('load').className=!budget.fits||d>=deadline(x)||d<data.start?'note':'muted';
  $('load').textContent=d>=deadline(x)?'Dieser Block muss vor der Prüfung liegen.':d<data.start?'Planstart am '+fmt(data.start):!budget.fits?conflictText(budget):'Gesamt ohne Pausen · '+duration(budget.blocks)+(m>data.limit?' · über dem Lernziel von '+data.limit+' min':'');
 }
 
 previewDay()
 }
-function copyBlock(id){let t=task(id);block(null,t.e,t.d,t.period);$('name').value=t.n;$('mins').value=t.m;$('notes').value=t.notes||'';if(t.method)$('method').value=t.method;previewDay()}
+function copyBlock(id){let t=task(id);block(null,t.e,t.d,t.period,{topic:t.topic,goal:t.goal,criterion:t.criterion,steps:t.steps?.map(s=>({text:s.text}))});$('name').value=t.n;$('mins').value=t.m;$('notes').value=t.notes||'';if(t.method)$('method').value=t.method;previewDay()}
 function removeItem(id,isExam=false){if(isExam&&!confirm('Termin mit allen zugehörigen Lernblöcken löschen?'))return;edit(()=>{if(isExam){filter=0;subject='';data.ex=data.ex.filter(x=>x.id!==id)}data.tasks=data.tasks.filter(x=>isExam?x.e!==id:x.id!==id)},'Gelöscht')}
 function examUI(id){let a=exam(id),t=forEx(id)
-modal(a?'Prüfungsdetails':'Neue Prüfung',field('Titel','name',a?.n)+`<div class="row">${field('Fach','subject',a?.s||subject,'text','required list="subjects"')}<datalist id="subjects">${[...new Set(data.ex.map(a=>a.s))].map(s=>'<option>'+esc(s)+'</option>').join('')}</datalist>${field('Termin','dt',a?.d,'date',a?.performance?'':'required')}</div>${notes(a?.notes)}
-${a?`<div class="row"><b>Lernblöcke · ${done(t)}/${t.length}</b>${btn(ic('plus')+' Block','block(null,'+(a.practiceArea??id)+')','push')}</div><div class="list">${t.map(x=>btn('<small>'+when(x.d)+' · '+x.m+' min</small>'+esc(x.n)+(x.done?' ✓':''),'block('+x.id+')','sub')).join('')}</div>`:''}
+let nextAction=null,dirty=false
+window.openRelated=(blockId,index)=>{
+ const topic=index==null?'':topicGroups({...a,syllabus:val('syllabusText')},t)[index].name
+ const open=()=>block(blockId,a.practiceArea??id,null,'auto',{topic})
+ if(!dirty)return open()
+ if(!confirm('Änderungen an der Prüfung speichern und zum Lernblock wechseln?'))return
+ nextAction=open
+ $('form').requestSubmit()
+ nextAction=null
+}
+modal(a?'Prüfungsdetails':'Neue Prüfung',field('Titel','name',a?.n)+`<div class="row">${field('Fach','subject',a?.s||subject,'text','required list="subjects"')}<datalist id="subjects">${[...new Set(data.ex.map(a=>a.s))].map(s=>'<option>'+esc(s)+'</option>').join('')}</datalist>${field('Termin','dt',a?.d,'date',a?.performance?'':'required')}</div>${courseFields(a)}${notes(a?.notes)}<div id="topicReport">${a?topicProgress(a,t):''}</div>
+${a?`<div class="row"><b>Lernblöcke · ${done(t)}/${t.length}</b>${btn(ic('plus')+' Block','openRelated(null)','push')}</div><div class="list">${t.map(x=>btn('<small>'+when(x.d)+' · '+x.m+' min</small>'+esc(x.n)+(x.done?' ✓':''),'openRelated('+x.id+')','sub')).join('')}</div>`:''}
 <div class="row exam-actions">${a?btn('Löschen','removeItem('+id+',true)','warning')+btn('Im Board','dlg.close();subject="";go(0);filter='+id+';render()'):''}${submit()}</div>`,()=>{
-let d=val('dt')||null,obj={id:id||Date.now(),n:val('name'),s:val('subject'),d,notes:val('notes')};if(!obj.s||!obj.n||(!d&&!a?.performance)||(d&&d<=data.start))return error('Titel, Fach und Termin nach Planstart angeben.')
+let d=val('dt')||null,obj={id:id||Date.now(),n:val('name'),s:val('subject'),d,notes:val('notes'),syllabus:val('syllabusText'),goals:val('goals'),materials:val('materials'),format:val('format'),grade:val('grade'),result:val('result'),level:val('level')};if(!obj.s||!obj.n||(!d&&!a?.performance)||(d&&d<=data.start))return error('Titel, Fach und Termin nach Planstart angeben.')
 let moved=d?t.filter(x=>x.e===id&&x.d>=d):[];if(moved.length&&!schedule([...on(add(d,-1)),...moved.map(x=>({...x,d:add(d,-1),period:"auto",at:null}))]))return error('Verschiebe zuerst die Blöcke ab dem neuen Termin. Am Vortag fehlt die Zeit.');if(moved.length&&!confirm(moved.length+' Blöcke auf den Vortag verschieben?'))return
-edit(()=>{moved.forEach(x=>{x.d=add(d,-1);x.period="auto";x.at=null});if(a)Object.assign(a,obj);else data.ex.push(obj);subject=''});if(!a)examUI(obj.id)
-})}
+edit(()=>{moved.forEach(x=>{x.d=add(d,-1);x.period="auto";x.at=null});if(a)Object.assign(a,obj);else data.ex.push(obj);subject=''});if(nextAction)nextAction();else if(!a)examUI(obj.id)
+})
+$('form').addEventListener('input',()=>{dirty=true})
+if(a)$('syllabusText').oninput=()=>$('topicReport').innerHTML=topicProgress({...a,syllabus:val('syllabusText')},t)
+}
 function planning(){modal('Tag freihalten',`<p>Verteile offene Blöcke eines Tages auf andere Tage vor der jeweiligen Prüfung. Bereits erledigte Blöcke bleiben stehen.</p>${field('Datum','dt',data.tasks.find(t=>!t.done&&t.d>=week)?.d||week,'date','required onchange="distribution()"')}${field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required oninput="distribution()"')}<div id="suggest"></div>${submit('Plan übernehmen')}`,()=>{if(!moves.length)return error('Keine passenden Blöcke zum Verschieben.');edit(()=>{data.limit=+val('lim');moves.forEach(([t,d])=>{t.d=d;t.period="auto";t.at=null})},moves.length+' Blöcke neu verteilt')})
 let moves=[]
 window.distribution=()=>{let dt=val('dt'),limit=+val('lim'),load={},a=on(dt).filter(t=>!t.done).sort((a,b)=>deadline(exam(a.e)).localeCompare(deadline(exam(b.e))));moves=[];school(data.tasks).forEach(t=>load[t.d]=(load[t.d]||0)+t.m)
@@ -537,8 +698,9 @@ function offline(){let doc=document.documentElement.cloneNode(true);doc.querySel
 function validPlan(x){
  const valid=d=>typeof d==='string'&&iso(date(d))===d
  return x?.start===data.start&&Number.isInteger(x.limit)&&x.limit>0&&Array.isArray(x.ex)&&Array.isArray(x.tasks)&&
- x.ex.every(a=>Number.isSafeInteger(a.id)&&(valid(a.d)||(a.d===null&&a.performance===true))&&typeof a.n==='string'&&typeof a.s==='string'&&(a.practiceArea==null||Number.isSafeInteger(a.practiceArea)))&&
- x.tasks.every(t=>Number.isSafeInteger(t.id)&&typeof t.n==='string'&&Number.isInteger(t.m)&&t.m>0&&valid(t.d)&&[...x.ex,...practiceAreas].some(a=>a.id===t.e&&deadline(a)>t.d)&&(t.at==null||Number.isInteger(t.at)))&&!!schedule(x.tasks)
+ x.ex.every(a=>[a.syllabus,a.goals,a.materials,a.format,a.level].every(v=>v==null||typeof v==='string')&&Number.isSafeInteger(a.id)&&(valid(a.d)||(a.d===null&&a.performance===true))&&typeof a.n==='string'&&typeof a.s==='string'&&(a.practiceArea==null||Number.isSafeInteger(a.practiceArea)))&&
+ x.tasks.every(t=>[t.topic,t.goal,t.criterion,t.feedback,t.confidence].every(v=>v==null||typeof v==='string')&&
+ (t.steps==null||Array.isArray(t.steps)&&t.steps.every(s=>typeof s?.text==='string'&&typeof s.done==='boolean'))&&Number.isSafeInteger(t.id)&&typeof t.n==='string'&&Number.isInteger(t.m)&&t.m>0&&valid(t.d)&&[...x.ex,...practiceAreas].some(a=>a.id===t.e&&deadline(a)>t.d)&&(t.at==null||Number.isInteger(t.at)))&&!!schedule(x.tasks)
 }
 async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(!validPlan(x))throw Error();if(confirm('Aktuellen Plan durch Sicherung ersetzen?'))edit(()=>{upgradePlan(x);data=x;filter=0;subject=''},'Sicherung geladen')}catch{error('Ungültige Sicherung.')}}
 const alertKey=key+'-focus-alerts'
@@ -610,9 +772,24 @@ function tick(){
 }
 document.addEventListener?.('visibilitychange',tick)
 function timerUI(id){if(id&&id!==current){if(end&&!confirm('Laufenden Timer ersetzen?'))return;end=0;current=id;seconds=task(id).m*60}
-let t=task(current);modal('Fokuszeit',`<h3>${esc(t?.n||'Freies Lernen')}</h3>${guide(t)}<div class="timer" id="time"></div><div role="status" id="timerResult"></div><div class="row" style="justify-content:center">${[15,25,45].map(n=>btn(n+' min','end=0;seconds='+n*60+';tick()')).join('')}</div>${alertSettings()}<button type="button" id="start" class="btn primary" onclick="if(!seconds)seconds=${(t?.m||45)*60};end=end?0:Date.now()+1000*seconds;tick()"></button>${btn('Zurücksetzen','seconds='+(t?.m||45)*60+';end=0;tick()')}${t&&!t.done?btn('Block abschliessen','end=0;current=null;seconds=2700;toggle('+t.id+');tick()'):''}`);tick()}
+const t=task(current),length=(t?.m||45)*60
+modal('Fokuszeit',`
+ <h3>${esc(t?.n||'Freies Lernen')}</h3>
+ <div class="focus-bar">
+  <div class="timer" id="time"></div>
+  <button type="button" id="start" class="btn primary" onclick="if(!seconds)seconds=${length};end=end?0:Date.now()+1000*seconds;tick()"></button>
+  ${btn('↺','seconds='+length+';end=0;tick()','btn restart','Zurücksetzen')}
+ </div>
+ <div role="status" id="timerResult"></div>
+ <div class="durations">${[15,25,45].map(n=>btn(n+' min','end=0;seconds='+n*60+';tick()')).join('')}</div>
+ ${alertSettings()}
+ ${t?.goal||t?.steps?.length?'':guide(t)}
+ ${focusStudy(t)}
+ ${t&&!t.done?btn('Block abschliessen','end=0;current=null;seconds=2700;toggle('+t.id+');tick()'):''}`)
+tick()
+}
 if(upgradePlan(data)&&hasLocalPlan)try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}
 setInterval(tick,500);tick();render()
-</script><script src="./sync.js?v=2"></script></html>
+</script><script src="./sync.js?v=3"></script></html>
 
 

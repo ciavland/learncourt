@@ -154,7 +154,7 @@ async function syncPlan(token=null,forced=null,overwrite=false){
   if(e.message==='409')setTimeout(()=>syncPlan(token||(!connection?c.token:null)),100)
  }finally{
   working=false
-  if(pendingSave&&!conflict){pendingSave=false;setTimeout(syncWhenReady,0)}
+  if(pendingSave&&!conflict){pendingSave=false;setTimeout(()=>syncPlan(),0)}
  }
 }
 window.planSaved=()=>{
@@ -166,6 +166,9 @@ function syncWhenReady(){if(connection&&!conflict&&!document.hidden&&!dlg.open)s
 statusLabel(connection?'Abgleich ausstehend':'Anmelden')
 if(!connection&&root.classList.contains('locked'))loginDialog()
 if(connection&&root.classList.contains('locked'))syncPlan()
+dlg.addEventListener('close',()=>{
+ if(connection&&!conflict&&!working&&JSON.stringify(data)!==connection.snapshot)syncWhenReady()
+})
 document.addEventListener('visibilitychange',syncWhenReady)
 window.addEventListener('online',syncWhenReady)
 window.addEventListener('focus',syncWhenReady)
