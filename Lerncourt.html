@@ -35,7 +35,11 @@ ${Array.from({length:59},(_,i)=>{let x=i<40?i*13:710+(i-40)*8,h=.32+(.5+.5*Math.
 <path fill="url(#fade)" d="M0 0h840v240H0z"/>`
 const key='lerncourt-v2',esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),date=d=>new Date(d+'T12:00:00'),iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),add=(d,n)=>{let a=date(d);a.setDate(a.getDate()+n);return iso(a)},mon=d=>add(d,-((date(d).getDay()+6)%7)),today=iso(new Date()),fmt=d=>date(d).toLocaleDateString('de-CH',{day:'numeric',month:'short'}),day=d=>['So','Mo','Di','Mi','Do','Fr','Sa'][date(d).getDay()],when=d=>day(d)+', '+fmt(d),duration=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min',sum=a=>a.reduce((s,t)=>s+t.m,0),byDate=(a,b)=>(a.d||'9999-12-31').localeCompare(b.d||'9999-12-31')
 let data=structuredClone(initial),local=true
-try{data=JSON.parse(localStorage.getItem(key))||data}catch{local=false}
+let hasLocalPlan=false
+try{
+ const savedPlan=JSON.parse(localStorage.getItem(key))
+ if(savedPlan){data=savedPlan;hasLocalPlan=true}
+}catch{local=false}
 let base=()=>mon(today<data.start?data.start:today),week=base(),view=0,subject='',filter=0,expanded={},drag,undo,timeout
 const practiceAreas=[{id:-101,n:'Instrumentalunterricht (IU)',s:'Klavier · IU',d:'9999-12-31',practice:true},{id:-102,n:'Ensemble (EnZ)',s:'Klavier · EnZ',d:'9999-12-31',practice:true}],isPractice=t=>practiceAreas.some(a=>a.id===t.e),school=a=>a.filter(t=>!isPractice(t))
 const deadline=a=>a.d||'9999-12-31'
@@ -202,7 +206,7 @@ let seconds=2700,end=0,current=null
 function tick(){if(end){seconds=Math.max(0,Math.ceil((end-Date.now())/1000));if(!seconds)end=0}let time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');$('focusBtn').innerHTML=ic('timer')+(end||current?time:'Fokus');if($('time')){$('time').textContent=time;$('start').textContent=end?'Pause':seconds?'Start':'Neu starten'}}
 function timerUI(id){if(id&&id!==current){if(end&&!confirm('Laufenden Timer ersetzen?'))return;end=0;current=id;seconds=task(id).m*60}
 let t=task(current);modal('Fokuszeit',`<h3>${esc(t?.n||'Freies Lernen')}</h3>${guide(t)}<div class="timer" id="time"></div><div class="row" style="justify-content:center">${[15,25,45].map(n=>btn(n+' min','end=0;seconds='+n*60+';tick()')).join('')}</div><button type="button" id="start" class="btn primary" onclick="if(!seconds)seconds=${(t?.m||45)*60};end=end?0:Date.now()+1000*seconds;tick()"></button>${btn('Zurücksetzen','seconds='+(t?.m||45)*60+';end=0;tick()')}${t&&!t.done?btn('Block abschliessen','end=0;current=null;seconds=2700;toggle('+t.id+');tick()'):''}`);tick()}
-if(upgradePlan(data))try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}
+if(upgradePlan(data)&&hasLocalPlan)try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}
 setInterval(tick,500);tick();render()
 </script><script src="./sync.js"></script></html>
 

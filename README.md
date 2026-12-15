@@ -49,7 +49,7 @@ Die Browserprüfung unter `verification/PRUEFUNG.md` dokumentiert die Übernahme
 
 ## Datenhaltung und Synchronisierung
 
-Ohne Verbindung speichert Lerncourt den Plan in diesem Browser unter `lerncourt-v2`. Unter «Verbinden» den privaten Planschlüssel eingeben und auf dem Gerät mit dem aktuellen Plan den ersten Upload bestätigen. Danach auf weiteren Geräten denselben Schlüssel verwenden. Unterschiedliche Stände lassen sich vor der Auswahl lokal als JSON sichern. Die Wahl ersetzt jeweils den ganzen Plan. Alle Personen mit Schlüssel können lesen und schreiben.
+Ohne Verbindung speichert Lerncourt den Plan in diesem Browser unter `lerncourt-v2`. Unter «Verbinden» den privaten Planschlüssel eingeben und auf dem Gerät mit dem aktuellen Plan den ersten Upload bestätigen. Auf GitHub Pages fragt ein neuer Browser beim Start nach dem Schlüssel. Mit dem gleichen Schlüssel lädt er den Cloud-Plan automatisch, solange der lokale Ausgangsplan unverändert ist. «Lokal weiterarbeiten» öffnet den Plan ohne Verbindung. Unterschiedliche Stände lassen sich vor der Auswahl lokal als JSON sichern. Die Wahl ersetzt jeweils den ganzen Plan. Alle Personen mit Schlüssel können lesen und schreiben.
 
 Die App speichert den Schlüssel und den letzten abgeglichenen Stand lokal. «Gerät trennen» entfernt die Verbindung und lässt den lokalen Plan erhalten. Änderungen werden beim Speichern, bei erneuter Verbindung, beim Fensterfokus und einmal pro Minute im sichtbaren Tab abgeglichen. Der Offline-Download und die JSON-Sicherung enthalten keinen Schlüssel. GitHub Pages und andere Apps unter derselben Origin teilen den Browserspeicher. Nur auf vertrauenswürdigen Geräten verbinden.
 

@@ -7,6 +7,8 @@ const fs=require('node:fs')
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
  try{
  const a=await browser.newPage(), b=await browser.newPage()
+ let writes=0
+ b.on('request',r=>{if(r.method()==='PUT')writes++})
  for(const p of [a,b]){
   p.setDefaultTimeout(4000)
   p.on('dialog',d=>d.accept())
@@ -17,8 +19,20 @@ const fs=require('node:fs')
   await p.fill('#planKey','only-local-test')
   await p.click('#form .primary')
   await p.waitForFunction(()=>['Stand wählen','Synchronisiert'].includes(document.querySelector('#syncButton').textContent))
-  if(await p.locator('#dlg[open]').count())await p.click('text=Lokalen Plan hochladen')
+  assert.equal(await p.locator('#dlg[open]').count(),0)
   await p.waitForFunction(()=>document.querySelector('#syncButton').textContent==='Synchronisiert')
+  if(p===a){
+   await p.evaluate(()=>{task(300).notes='Von A';task(300).done=true;save()})
+   await p.waitForFunction(()=>syncButton.textContent==='Synchronisiert')
+  }else{
+   assert.equal(await p.evaluate(()=>task(300).notes),'Von A')
+   assert(await p.evaluate(()=>task(300).done))
+   await p.evaluate(()=>localStorage.removeItem(key))
+   await p.reload()
+   await p.waitForFunction(()=>syncButton.textContent==='Synchronisiert')
+   assert.equal(await p.evaluate(()=>task(300).notes),'Von A')
+   assert.equal(writes,0)
+  }
  }
  const synced=p=>p.waitForFunction(()=>document.querySelector('#syncButton').textContent==='Synchronisiert')
  await synced(a)

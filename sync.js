@@ -1,4 +1,13 @@
-// One shared plan. A new device always asks before replacing local data.
+// Recognise the unedited starter plan even when older versions cached it.
+function starterSnapshot(){
+ const plan=structuredClone(initial)
+ upgradePlan(plan)
+ plan.ex.sort(byDate)
+ plan.tasks.sort(byDate)
+ return JSON.stringify(plan)
+}
+const starter=starterSnapshot()
+let awaitingFirstRead=!hasLocalPlan
 const syncKey=key+'-cloud'
 const endpoint='https://lerncourt-sync.wieland-christian.workers.dev/plan'
 let connection=null, working=false, conflict=false
@@ -18,7 +27,7 @@ function syncDialog(){
  modal('Geräte synchronisieren',connection?
   '<p>'+esc(syncButton.textContent)+'. Änderungen werden lokal gespeichert und bei verfügbarer Verbindung abgeglichen.</p>'+
   btn('Jetzt abgleichen','dlg.close();syncPlan()')+btn('Gerät trennen','disconnectPlan()'):
-  '<p>Verbinde diesen Browser mit dem gemeinsamen Lernplan. Verwende auf allen Geräten denselben privaten Schlüssel.</p><label>Planschlüssel<input id="planKey" type="password" autocomplete="off" required></label>'+submit('Verbinden'),
+  '<p>Gib deinen privaten Planschlüssel ein, um den gemeinsamen Plan zu laden.</p><label>Planschlüssel<input id="planKey" type="password" autocomplete="off" required></label>'+submit('Verbinden')+btn('Lokal weiterarbeiten','dlg.close()'),
   ()=>syncPlan(val('planKey')))
 }
 function disconnectPlan(){
@@ -32,6 +41,7 @@ function disconnectPlan(){
 function remember(c,version,snapshot){
  const next={token:c.token,version,snapshot}
  localStorage.setItem(syncKey,JSON.stringify(next))
+ awaitingFirstRead=false
  connection=next
  conflict=false
  statusLabel('Synchronisiert')
@@ -81,7 +91,14 @@ async function syncPlan(token=null,forced=null,overwrite=false){
   }
   const remote=overwrite?{version:c.version}:await api()
   const snapshot=JSON.stringify(data)
-  if(!overwrite&&remote.version!==c.version){
+  // A missing local plan must never be interpreted as an edit to a cached revision.
+  if(!overwrite && (token||awaitingFirstRead) && remote.version>0 && snapshot===starter){
+   if(dlg.open&&!$('planKey')){statusLabel('Update verfügbar');return}
+   applyCloud(c,remote)
+   if(token)dlg.close()
+   return
+  }
+  if(!overwrite&&(awaitingFirstRead||remote.version!==c.version)){
    if(!token&&dlg.open){statusLabel('Update verfügbar');return}
    if(remote.version===0){
     if(!token||!confirm('Diesen lokalen Plan inklusive Notizen als ersten gemeinsamen Plan hochladen?')){statusLabel(connection?'Abgleich prüfen':'Verbinden');return}
@@ -89,7 +106,7 @@ async function syncPlan(token=null,forced=null,overwrite=false){
     remember(c,remote.version,snapshot)
     if(token)dlg.close()
     return
-   }else if(token||snapshot!==c.snapshot){
+   }else if(token||awaitingFirstRead||snapshot!==c.snapshot){
     resolvePlan(c,remote)
     return
    }else{
@@ -112,6 +129,7 @@ async function syncPlan(token=null,forced=null,overwrite=false){
 window.planSaved=()=>{if(connection&&!conflict)syncPlan()}
 function syncWhenReady(){if(connection&&!conflict&&!document.hidden&&!dlg.open)syncPlan()}
 statusLabel(connection?'Abgleich ausstehend':'Verbinden')
+if(!connection&&JSON.stringify(data)===starter&&location.origin==='https://ciavland.github.io')syncDialog()
 window.addEventListener('online',syncWhenReady)
 window.addEventListener('focus',syncWhenReady)
 window.addEventListener('storage',event=>{if(event.key===syncKey&&!event.newValue)disconnectPlan()})
