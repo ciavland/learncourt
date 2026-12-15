@@ -1,6 +1,6 @@
 # Lerncourt · Übergabe vom 15. Dezember 2026
 
-Lerncourt plant Alex’ Vorbereitung auf 19 Termine vom 8. Januar bis 18. Februar 2027. Der Plan beginnt am Montag, 21. Dezember 2026. Die Aufgaben sind vorläufige Lernvorschläge. Die Termine stammen aus dem Kalender, die konkreten Prüfungsinhalte folgen später.
+Lerncourt plant Alex’ Vorbereitung auf 20 datierte Prüfungen und zwei Vorführungen mit noch offenem Datum. Die Italienisch-Essayprüfung am 31. Januar 2027 wurde auf Christians Angabe ergänzt. Der Plan beginnt am Montag, 21. Dezember 2026; die Klavierplanung reicht bis 19. Februar 2027. Die Aufgaben sind vorläufige Lernvorschläge. Konkrete Prüfungsinhalte und Klavierstücke folgen später.
 
 ## Start
 
@@ -8,7 +8,7 @@ ZIP entpacken und im Ordner lerncourt arbeiten. Der kurze Startprompt steht in S
 
 - node tools/check.cjs prüft den mitgelieferten Ausgangsplan gegen den Kalender und führt die drei Ansichten mit einem vereinfachten DOM aus.
 - node tools/check.cjs --export ersetzt Lernzeiten.ics durch den Export des eingebetteten Ausgangsplans. Nur nach geplanten Änderungen ausführen. Für einen im Browser bearbeiteten Plan stattdessen den Export in der App verwenden.
-- Die Datei Lernzeiten.ics enthält ausschliesslich 74 Lernblöcke. Sie ist eine Momentaufnahme. Nicht zusätzlich zum veralteten Kalender mit 129 Blöcken in denselben Kalender importieren. Es gibt keine automatische Synchronisierung.
+- Die Datei Lernzeiten.ics enthält 136 Blöcke: 78 für die Prüfungsvorbereitung und 58 fürs Klavier. Sie ist eine Momentaufnahme. Nicht zusätzlich zum veralteten Kalender mit 129 Blöcken in denselben Kalender importieren. Es gibt keine automatische Synchronisierung.
 
 ## Was schon funktioniert
 
@@ -16,7 +16,10 @@ Die App umfasst Lernboard mit vier Spalten, Wochenansicht mit Unterricht und Bas
 
 ## Planung und Korrekturen
 
-- 74 Blöcke an 46 Lerntagen, 3’000 Minuten insgesamt, Median 45 Minuten. Höchstens zwei Blöcke und zwei Fächer pro Tag im Ausgangsplan, maximal 90 Minuten reine Lernzeit. 10 Minuten Pause zwischen Blöcken. Der erste Entwurf mit 129 kurzen Blöcken ist überholt.
+- Die ursprünglichen 74 Blöcke mit 3’000 Minuten behalten IDs, Inhalte, Daten und Startzeiten. Vier zusätzliche Essayblöcke (14., 22., 24. und 27. Januar) ergeben 78 Lernblöcke mit 3’160 Minuten. Maximal zwei Schulblöcke und 90 Minuten Prüfungsvorbereitung pro Tag; Klavier kommt separat hinzu. 10 Minuten Pause zwischen allen Blöcken. Der erste Entwurf mit 129 kurzen Blöcken ist überholt.
+- Klavier: je 20 Minuten für IU und EnZ an neun verfügbaren Ferientagen (21.–23., 27.–30. Dezember und 2.–3. Januar), danach mittwochs, freitags und sonntags bis 19. Februar. Zusammen 29 Übungstage, 58 Blöcke und 1’160 Minuten. Nach den Ferien liegen zwei oder drei Tage zwischen den Übungstagen. Lernblöcke und Klavier sind nach der Schule und vor Basketball eingeplant; montags vor Projekt Gaming.
+- Die Wochenansicht mischt Schule, Lernkarten, Klavier, Projekt Gaming und Basketball nach Startzeit. Die Tagessumme weist Prüfungsvorbereitung und Klavier getrennt aus.
+- Vorführung IU und Vorführung EnZ erscheinen unter Prüfungen mit «Datum offen». Ein Datum kann später in den Details ergänzt werden. Ihre Übungsübersicht zeigt die zugehörigen Klavierblöcke, bei bekanntem Datum nur jene vor der Vorführung.
 - Während der Schulzeit bleiben Dienstage lernfrei. An Ferientagen ist Lernen auch dienstags möglich. Am 24.–26. und 31. Dezember sowie am 1. Januar ist kein Lernen geplant.
 - Montags zwischen Schulschluss und Projekt Gaming lernen, Zeitfenster 14.00–15.55 Uhr. Sonst 45 Minuten nach Schulende und spätestens 60 Minuten vor dem Training. Diese Puffer sind Schätzwerte. Spiele, Reisestrecken und sonstige Aktivitäten sind nur berücksichtigt, soweit sie als Sperrzeiten in busy stehen.
 - Bei der Wiederholung ohne Unterlagen beginnen, mit Lösungen vergleichen und Fehler später nochmals prüfen. Ähnliche Aufgabentypen innerhalb eines Fachs mischen. Kurze Blöcke für Vokabeln, längere für Aufgaben und Aufsätze. Die konkreten Längen und Fachgrenzen sind Planungsentscheidungen. Eine Note ist daraus nicht vorhersagbar.
@@ -24,7 +27,7 @@ Die App umfasst Lernboard mit vier Spalten, Wochenansicht mit Unterricht und Bas
 
 ## Quellcode und Daten
 
-Lerncourt.html ist der vollständige Quellcode mit CSS, SVG und JavaScript. initial.ex enthält Termine, initial.tasks enthält Lernblöcke. Das Feld e verweist auf die Prüfungs-ID, d ist das lokale Datum, m die Dauer und at bei manueller Planung die Startminute ab Mitternacht. busy enthält pro Datum Schulbeginn, Schulende, Trainingsbeginn und Trainingsende sowie gegebenenfalls die beiden Zeiten für Projekt Gaming. bounds und schedule berechnen Zeitfenster und Startzeiten. Die ICS-Ausgabe verwendet für die vorliegenden Wintertermine UTC+1. Vor einer Erweiterung in die Sommerzeit auf Europe/Zurich mit Zeitumstellung umstellen.
+Lerncourt.html ist der vollständige Quellcode mit CSS, SVG und JavaScript. initial.ex und initial.tasks enthalten den ursprünglichen Plan. addExamPlan ergänzt die neue Essayprüfung, zwei undatierte Vorführungen und Essayvorbereitung; addPracticePlan ergänzt die Klavierblöcke. Beide Erweiterungen haben feste IDs und werden über examVersion und practiceVersion einmalig angewendet. Eigene Notizen, erledigte Karten, Terminänderungen und später gelöschte neue Karten bleiben erhalten. Falls neue Blöcke in einem bearbeiteten Plan keinen Platz haben, zeigt die App die betroffenen Daten an. Alte JSON-Sicherungen erhalten beim Import dieselbe Ergänzung. Prüfungstermine dürfen bei Vorführungen null sein. Das Feld e verweist auf die Prüfungs-ID, d ist das lokale Datum, m die Dauer und at bei manueller Planung die Startminute ab Mitternacht. busy enthält pro Datum Schulbeginn, Schulende, Trainingsbeginn und Trainingsende sowie gegebenenfalls die beiden Zeiten für Projekt Gaming. bounds und schedule berechnen Zeitfenster und Startzeiten. Die ICS-Ausgabe verwendet für die vorliegenden Wintertermine UTC+1. Vor einer Erweiterung in die Sommerzeit auf Europe/Zurich mit Zeitumstellung umstellen.
 
 Unter sources liegen die unveränderten Kalenderexporte vom 15. Dezember 2026. Sie enthalten auch ältere und spätere Termine. Die App liest diese Dateien nicht automatisch neu ein.
 
@@ -34,7 +37,7 @@ Unter sources liegen die unveränderten Kalenderexporte vom 15. Dezember 2026. S
 
 ## Nächste Prüfung der App
 
-Die Logik ist mit Node geprüft. Eine visuelle Prüfung im echten Browser steht aus. Teste Desktop und Smartphone, die Navigation durch den Jahreswechsel, das Verschieben vor eine Prüfung, Zeitkonflikte, Rückgängig, Timer, Neuladen und den JSON-Rundlauf mit Testdaten. Achte auf die Abgrenzung zwischen Heute und der gewählten Woche. Das Paket enthält keinen laufenden Server, keine Cloud-Konfiguration und keine Zugangsdaten.
+Die Logik ist mit Node geprüft. Desktop und mobiles Layout wurden in Chromium geprüft; der wiederholbare Browsercheck liegt unter verification/browser-check.cjs (benötigt Playwright und Chromium). Teste Desktop und Smartphone, die Navigation durch den Jahreswechsel, das Verschieben vor eine Prüfung, Zeitkonflikte, Rückgängig, Timer, Neuladen und den JSON-Rundlauf mit Testdaten. Achte auf die Abgrenzung zwischen Heute und der gewählten Woche. Für lokale Browserchecks muss ein HTTP-Server auf Port 3000 laufen. Zugangsdaten sind nicht erforderlich.
 
 ## GitHub und GitHub Pages
 
@@ -42,4 +45,4 @@ Die Logik ist mit Node geprüft. Eine visuelle Prüfung im echten Browser steht 
 
 Christian hat die Veröffentlichung des bestehenden Projektstands inklusive Lernplan und mitgelieferter Kalender im öffentlichen Repository `ciavland/learncourt` und über GitHub Pages ausdrücklich freigegeben. Für GitHub Pages unter **Settings → Pages → Build and deployment** die Quelle **Deploy from a branch**, Branch `main` und Ordner `/ (root)` auswählen und speichern. Die GitHub-Verbindung konnte Pages nicht selbst aktivieren (HTTP 403: Resource not accessible by integration). Neue persönliche Daten sind durch diese Freigabe nicht automatisch zur Veröffentlichung freigegeben.
 
-Die Browserprüfung unter `verification/PRUEFUNG.md` dokumentiert die Übernahme und die Reparatur des JSON-Exports. Der Lernplan ist unverändert.
+Die Browserprüfung unter `verification/PRUEFUNG.md` dokumentiert die Übernahme und die Reparatur des JSON-Exports. Die ursprünglichen Lernblöcke bleiben unverändert; neue Prüfungsvorbereitung und Klavierzeiten werden ergänzt.
