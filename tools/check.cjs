@@ -73,6 +73,21 @@ const result = vm.runInContext(`(()=>{
   assert.ok(timeline.indexOf('Probeklausur')<timeline.indexOf('Projekt Gaming'));
   assert.ok(timeline.indexOf('Merkmale')<timeline.indexOf('Projekt Gaming'));
   assert.ok(timeline.indexOf('Projekt Gaming')<timeline.indexOf('Basketball'));
+  // Kapazitätsgrenzen inklusive Pause: Montag 115 Minuten, Dienstag 40 Minuten.
+  assert.equal(dayBudget('2027-01-04',[]).capacity,115);
+  assert.equal(dayBudget('2027-01-05',[]).capacity,40);
+  assert.ok(schedule([{id:1,d:'2027-01-04',m:50},{id:2,d:'2027-01-04',m:55}]));
+  assert.equal(schedule([{id:1,d:'2027-01-04',m:50},{id:2,d:'2027-01-04',m:56}]),null);
+  assert.ok(schedule([{id:1,d:'2027-01-05',m:40,at:0}]));
+  assert.equal(schedule([{id:1,d:'2027-01-05',m:41}]),null);
+  assert.equal(schedule([{id:1,d:'2027-01-05',m:20},{id:2,d:'2027-01-05',m:20}]),null);
+  // Mehr als zwei Blöcke sind bei manueller Planung erlaubt, sofern alles passt.
+  assert.ok(schedule([{id:1,d:'2027-01-04',m:20},{id:2,d:'2027-01-04',m:20},{id:3,d:'2027-01-04',m:20}]));
+  const legacy=[{id:1,d:'2027-01-04',m:20,at:1380},{id:2,d:'2027-01-04',m:20,at:1380}];
+  const copy=JSON.stringify(legacy);assert.ok(schedule(legacy));assert.equal(JSON.stringify(legacy),copy);
+  assert.equal(dayBudget('2027-01-04',legacy).remaining,65);
+  assert.match(card(task(300)),/45 min/);
+  assert.ok(!/\\d{2}:\\d{2}/.test(card(task(300))));
   const old=structuredClone(initial);old.tasks[0].notes='Eigene Notiz';old.tasks[0].done=true;
   assert.ok(upgradePlan(old));assert.equal(old.tasks[0].notes,'Eigene Notiz');assert.ok(old.tasks[0].done);
   const saved=JSON.stringify(old);assert.equal(upgradePlan(old),false);assert.equal(JSON.stringify(old),saved);
@@ -87,6 +102,12 @@ const result = vm.runInContext(`(()=>{
 })()`,ctx);
 const canonical=s=>s.replace(/\r/g,'').replace(/^DTSTAMP:.*$/gm,'').trim();
 assert.equal((result.output.match(/BEGIN:VEVENT/g)||[]).length,136);
+assert.match(result.output,/\r\nBEGIN:VEVENT\r\n/);
+assert.equal((result.output.match(/^DTSTART;VALUE=DATE:\d{8}\r?$/gm)||[]).length,136);
+assert.equal((result.output.match(/^DTEND;VALUE=DATE:\d{8}\r?$/gm)||[]).length,136);
+assert.equal((result.output.match(/^TRANSP:TRANSPARENT\r?$/gm)||[]).length,136);
+assert.equal((result.output.match(/^DESCRIPTION:\d+ Minuten\./gm)||[]).length,136);
+assert.ok(!/^DTSTART:.*T/m.test(result.output));
 if(process.argv.includes('--export')) {
   fs.writeFileSync(path.join(root,'Lernzeiten.ics'),result.output);
 }
@@ -94,4 +115,4 @@ assert.ok(canonical(result.output)===canonical(read('Lernzeiten.ics')),'Kalender
 for (const name of fs.readdirSync(path.join(root,'sources'))) {
   if(name.endsWith('.ics'))assert.match(read('sources/'+name),/END:VCALENDAR/);
 }
-console.log('OK · 20 Prüfungen, 2 offene Vorführungen, 78 Lernblöcke + 58 Klavierblöcke, Migration, Zeitachse und ICS-Abgleich');
+console.log('OK · 20 Prüfungen, 2 offene Vorführungen, 78 Lernblöcke + 58 Klavierblöcke, flexibles Tagesbudget, Pausen, Migration und ICS ohne Uhrzeiten');

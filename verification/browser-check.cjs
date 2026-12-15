@@ -25,7 +25,29 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  const wednesday=await page.locator('#board > section').nth(2).innerText();
  assert(wednesday.indexOf('Klavierstücke für EnZ')<wednesday.indexOf('Basketball'));
  assert.match(wednesday,/40 min Klavier/);
+ assert(await page.locator('#board .card .meta').evaluateAll(es=>es.every(e=>! /\d{2}:\d{2}/.test(e.textContent))));
+ assert.match(monday,/25 min frei/);
+ assert.match(wednesday,/20 min Pausen/);
  await page.screenshot({path:`/workspace/learncourt/verification/${name}-school-week.png`,fullPage:true});
+ // Eine weitere kurze Klaviereinheit passt trotz mehr als zwei vorhandenen Karten.
+ // Anschliessend muss ein zu grosser Block vollständig am bisherigen Tag bleiben.
+ await page.evaluate(()=>{drag=20000;drop({preventDefault(){},currentTarget:{classList:{remove(){}}}},'2027-01-06')});
+ assert.equal(await page.evaluate(()=>task(20000).d),'2027-01-06');
+ await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
+ assert.equal(await page.evaluate(()=>task(20000).d),'2026-12-21');
+ const moving=await page.evaluate(()=>on('2027-01-08').find(t=>t.m===50).id);
+ await page.evaluate(id=>{drag=id;drop({preventDefault(){},currentTarget:{classList:{remove(){}}}},'2027-01-06')},moving);
+ assert.equal(await page.evaluate(id=>task(id).d,moving),'2027-01-08');
+ assert.match(await page.locator('#toast').innerText(),/Nicht verschoben/);
+ // Drag-and-drop im tatsächlichen Browser, nicht nur über die Planungsfunktion.
+ if(name==='desktop'){
+  const original=await page.evaluate(()=>task(319).d);
+  const from=page.locator('#board .card').filter({has:page.getByRole('heading',{name:'Merkmale an Textbeispielen erklären',exact:true})}).first();
+  await from.dragTo(page.locator('#board > section').nth(5).locator('.day'));
+  assert.equal(await page.evaluate(()=>task(319).d),'2027-01-09');
+  await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
+  assert.equal(await page.evaluate(()=>task(319).d),original);
+ }
  await page.getByRole('button',{name:'Prüfungen',exact:true}).click();
  assert.equal(await page.getByText('Datum offen',{exact:true}).count(),2);
  await page.locator('.exam').filter({has:page.getByRole('heading',{name:'Vorführung IU',exact:true})}).click();
@@ -56,10 +78,11 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  await page.getByRole('button',{name:'Speichern',exact:true}).click();
  assert.match(await page.locator('#err').innerText(),/Bitte wähle/);
  await page.getByLabel('Datum',{exact:true}).fill('2026-12-21');
- await page.getByLabel('Startzeit · leer für automatische Planung').fill('23:00');
+ assert.equal(await page.locator('input[type=time]').count(),0);
+ await page.getByLabel('Minuten',{exact:true}).fill('480');
  await page.getByRole('button',{name:'Speichern',exact:true}).click();
- assert.match(await page.locator('#err').innerText(),/Kein Platz/);
- await page.getByLabel('Startzeit · leer für automatische Planung').fill('');
+ assert.match(await page.locator('#err').innerText(),/Tagesbudget überschritten/);
+ await page.getByLabel('Minuten',{exact:true}).fill('45');
  await page.getByLabel('Stoff, Lernziele und Notizen').fill('Browserprüfung – Testnotiz');
  await page.getByRole('button',{name:'Speichern',exact:true}).click();
  await page.reload();assert.equal(await page.evaluate(()=>task(300).notes),'Browserprüfung – Testnotiz');
@@ -78,11 +101,12 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  await page.getByLabel('Sicherung laden').setInputFiles(file);
  await page.waitForFunction(()=>task(300).notes==='Browserprüfung – Testnotiz');
  await page.evaluate(()=>config());
- const old=await page.evaluate(()=>{const x=structuredClone(initial);x.tasks[0].notes='Alte Sicherung';x.tasks[0].done=true;return JSON.stringify(x)});
+ const old=await page.evaluate(()=>{const x=structuredClone(initial);x.tasks[0].notes='Alte Sicherung';x.tasks[0].done=true;x.tasks[0].at=1380;return JSON.stringify(x)});
  await page.getByLabel('Sicherung laden').setInputFiles({name:'alt.json',mimeType:'application/json',buffer:Buffer.from(old)});
  await page.waitForFunction(()=>task(300).notes==='Alte Sicherung');
  assert.equal(await page.evaluate(()=>data.tasks.length),136);
  assert(await page.evaluate(()=>task(300).done));
+ assert.equal(await page.evaluate(()=>task(300).at),1380);
  await page.reload();assert.equal(await page.evaluate(()=>data.tasks.length),136);
  // Offline-Export enthält den migrierten Plan samt noch offenen Vorführungen.
  await page.evaluate(()=>config());
@@ -92,11 +116,12 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  const offlinePage=await context.newPage();await offlinePage.setContent(require('node:fs').readFileSync(offlinePath,'utf8'));
  assert.equal(await offlinePage.evaluate(()=>data.tasks.length),136);
  assert.equal(await offlinePage.evaluate(()=>exam(21).d),null);
+ assert.equal(await offlinePage.evaluate(()=>task(300).at),1380);
  await offlinePage.close();
  await page.evaluate(()=>{localStorage.removeItem(key)});await page.reload();
  assert.equal(await page.evaluate(()=>JSON.stringify(data)),baseline);
  assert.deepEqual(errors,[]);
- console.log(name+': Ansichten, chronologischer Wochenplan, IU/EnZ-Bearbeitung, offene Vorführungen/Terminvergabe, Jahreswechsel, Filter, Konflikte, Speicherung, Timer, JSON alt/neu und Offline-Export OK');
+ console.log(name+': Ansichten, flexibler Wochenplan, Tagesbudget und Verschieben, IU/EnZ-Bearbeitung, offene Vorführungen/Terminvergabe, Jahreswechsel, Filter, Konflikte, Speicherung, Timer, JSON alt/neu und Offline-Export OK');
  await context.close();
 }
 await browser.close();
