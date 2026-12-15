@@ -27,15 +27,27 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  assert(monday.indexOf('Projekt Gaming')<monday.indexOf('Basketball'));
  const wednesday=await page.locator('#board > section').nth(2).innerText();
  assert(wednesday.indexOf('Klavierstücke für EnZ')<wednesday.indexOf('Basketball'));
- assert.match(wednesday,/40 min Klavier/);
+ assert.match(wednesday,/Klavier\s*40 min/);
  assert(await page.locator('#board .card .meta').evaluateAll(es=>es.every(e=>! /\d{2}:\d{2}/.test(e.textContent))));
- assert.match(monday,/25 min frei/);
- assert.match(wednesday,/20 min Pausen/);
+ assert.doesNotMatch(monday+wednesday,/verfügbar|frei|Pausen/);
+ assert.equal(await page.evaluate(()=>dayBudget('2027-01-04').remaining),25);
+ assert.equal(await page.evaluate(()=>dayBudget('2027-01-06').breaks),20);
+ const summary=page.locator('#board > section').nth(2).locator('.day-summary');
+ assert.match(await summary.innerText(),/Gesamt\s*1 h 30 min/);
+ assert.match(await summary.innerText(),/0 von 3 Blöcken erledigt/);
+ await page.locator('#board > section').nth(2).locator('.check').first().click();
+ assert.match(await summary.innerText(),/1 von 3 Blöcken erledigt/);
+ assert.match(await summary.innerText(),/Gesamt\s*1 h 30 min/);
+ assert.equal(await summary.locator('.track b').evaluate(el=>Math.round(parseFloat(el.style.width))),33);
+ await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
+ assert.match(await summary.innerText(),/0 von 3 Blöcken erledigt/);
  await page.screenshot({path:`/workspace/learncourt/verification/${name}-school-week.png`,fullPage:true});
  // Eine weitere kurze Klaviereinheit passt trotz mehr als zwei vorhandenen Karten.
  // Anschliessend muss ein zu grosser Block vollständig am bisherigen Tag bleiben.
  await page.evaluate(()=>{drag=20000;drop({preventDefault(){},currentTarget:{classList:{remove(){}}}},'2027-01-06')});
  assert.equal(await page.evaluate(()=>task(20000).d),'2027-01-06');
+ assert.match(await summary.innerText(),/Gesamt\s*1 h 50 min/);
+ assert.match(await summary.innerText(),/0 von 4 Blöcken erledigt/);
  await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
  assert.equal(await page.evaluate(()=>task(20000).d),'2026-12-21');
  const moving=await page.evaluate(()=>on('2027-01-08').find(t=>t.m===50).id);
