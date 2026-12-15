@@ -7,6 +7,9 @@ const fs=require('node:fs')
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
  try{
  const a=await browser.newPage(), b=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:320,height:568}})
+ const stamp=Date.now()
+ const blockNote='Lernblock '+stamp+'\nNotiz vom Desktop'
+ const examNote='Lernziele '+stamp+'\nNotiz vom Handy'
  let writes=0
  b.on('request',r=>{if(r.method()==='PUT')writes++})
  for(const p of [a,b]){
@@ -28,21 +31,39 @@ const fs=require('node:fs')
   assert(!await p.evaluate(()=>JSON.stringify(localStorage).includes('test-password')))
   await p.waitForFunction(()=>document.querySelector('#syncButton').textContent==='Synchronisiert')
   if(p===a){
-   await p.evaluate(()=>{task(300).notes='Von A';task(300).done=true;save()})
+   await p.evaluate(()=>{task(300).done=true;block(300)})
+   await p.fill('#notes',blockNote)
+   await p.click('#form .primary')
    await p.waitForFunction(()=>syncButton.textContent==='Synchronisiert')
   }else{
-   assert.equal(await p.evaluate(()=>task(300).notes),'Von A')
+   assert.equal(await p.evaluate(()=>task(300).notes),blockNote)
    assert(await p.evaluate(()=>task(300).done))
    await p.evaluate(()=>localStorage.removeItem(key))
    await p.reload()
    await p.waitForFunction(()=>syncButton.textContent==='Synchronisiert')
-   assert.equal(await p.evaluate(()=>task(300).notes),'Von A')
+   assert.equal(await p.evaluate(()=>task(300).notes),blockNote)
    assert.equal(writes,0)
   }
  }
  const synced=p=>p.waitForFunction(()=>document.querySelector('#syncButton').textContent==='Synchronisiert')
  await synced(a)
  await synced(b)
+ // Edit the exam on the phone, then read both notes back through the D1 worker.
+ await b.evaluate(()=>examUI(1))
+ await b.fill('#notes',examNote)
+ await b.tap('#form .primary')
+ await synced(b)
+ const persisted=await b.evaluate(async()=>{
+  const response=await fetch(endpoint,{headers:{Authorization:'Bearer '+connection.token},cache:'no-store'})
+  const {plan}=await response.json()
+  return [plan.tasks.find(t=>t.id===300).notes,plan.ex.find(e=>e.id===1).notes]
+ })
+ assert.deepEqual(persisted,[blockNote,examNote])
+ await a.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ await a.waitForFunction(note=>exam(1).notes===note,examNote)
+ await a.evaluate(()=>examUI(1))
+ assert.equal(await a.inputValue('#notes'),examNote)
+ await a.click('#form .icon')
  await a.evaluate(()=>{task(300).notes='Test A';save()})
  await synced(a)
  await b.evaluate(()=>syncPlan())
@@ -58,11 +79,12 @@ const fs=require('node:fs')
  await synced(b)
  assert.equal(await b.locator('#nav .active').textContent(),'Wochenplan')
  assert.equal(await b.evaluate(()=>task(300).notes),'Test B')
+ assert.equal(await b.evaluate(()=>exam(1).notes),examNote)
  await b.tap('#syncButton')
  await b.tap('text=Abmelden')
  await b.reload()
  await b.waitForSelector('#password')
  assert.equal(await b.locator('main').isVisible(),false)
- console.log('OK: D1, Zugriffsschutz, zwei Browser, Konflikt, Neuladen')
+ console.log('OK: D1, Block- und Prüfungsnotizen, Zugriffsschutz, zwei Browser, Konflikt, Neuladen')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
