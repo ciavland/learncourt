@@ -1,0 +1,13 @@
+name = "lerncourt-sync"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+APP_ORIGIN = "https://ciavland.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lerncourt"
+database_id = "a03342be-94f4-44dd-b49d-1d725eba8bdb"

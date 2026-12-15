@@ -47,6 +47,10 @@ Christian hat die Veröffentlichung des bestehenden Projektstands inklusive Lern
 
 Die Browserprüfung unter `verification/PRUEFUNG.md` dokumentiert die Übernahme und die Reparatur des JSON-Exports. Die ursprünglichen Lernblöcke bleiben unverändert; neue Prüfungsvorbereitung und Klavierzeiten werden ergänzt.
 
-## Datenhaltung
+## Datenhaltung und Synchronisierung
 
-Der persönliche Browserstand liegt aktuell ausschliesslich in localStorage unter `lerncourt-v2`; Notizen, Lernziele, Stoff und Erledigt-Status werden nicht an GitHub übertragen oder zwischen Geräten synchronisiert. JSON-Export und Offline-App dienen als manuelle Sicherung. GitHub Pages stellt statische Dateien bereit und kann eine SQLite-Datei nicht serverseitig beschreiben. Für geräteübergreifende Speicherung ist ein zusätzlicher Backend-Dienst mit Zugriffsschutz nötig; dieser ist noch nicht eingerichtet.
+Ohne Verbindung speichert Lerncourt den Plan in diesem Browser unter `lerncourt-v2`. Unter «Verbinden» den privaten Planschlüssel eingeben und auf dem Gerät mit dem aktuellen Plan den ersten Upload bestätigen. Danach auf weiteren Geräten denselben Schlüssel verwenden. Unterschiedliche Stände lassen sich vor der Auswahl lokal als JSON sichern. Die Wahl ersetzt jeweils den ganzen Plan. Alle Personen mit Schlüssel können lesen und schreiben.
+
+Die App speichert den Schlüssel und den letzten abgeglichenen Stand lokal. «Gerät trennen» entfernt die Verbindung und lässt den lokalen Plan erhalten. Änderungen werden beim Speichern, bei erneuter Verbindung, beim Fensterfokus und einmal pro Minute im sichtbaren Tab abgeglichen. Der Offline-Download und die JSON-Sicherung enthalten keinen Schlüssel. GitHub Pages und andere Apps unter derselben Origin teilen den Browserspeicher. Nur auf vertrauenswürdigen Geräten verbinden.
+
+Der Worker in `cloudflare/` verwendet D1, Tabelle `plan` aus `schema.sql`, und das Worker-Secret `PLAN_KEY`. Die Version verhindert das Überschreiben eines zwischenzeitlich geänderten Plans. Bei Schlüsselverlust das Secret mit Wrangler ersetzen und die Geräte neu verbinden. Die Datenbank enthält den vollständigen Plan, keine früheren Versionen in der Tabelle. JSON-Sicherungen bleiben sinnvoll.

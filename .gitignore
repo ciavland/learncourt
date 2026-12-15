@@ -3,3 +3,7 @@ node_modules/
 *.json
 *.zip
 .env*
+
+.wrangler/
+.dev.vars*
+*Schluessel*.txt
