@@ -40,6 +40,6 @@ Die Logik ist mit Node geprüft. Eine visuelle Prüfung im echten Browser steht 
 
 `index.html` öffnet die App unter `Lerncourt.html`. `.nojekyll` ermöglicht die direkte Auslieferung als statische Website, ohne Build.
 
-Christian hat die Veröffentlichung des bestehenden Projektstands inklusive Lernplan und mitgelieferter Kalender im öffentlichen Repository `ciavland/learncourt` und über GitHub Pages ausdrücklich freigegeben. Die Website wird aus dem Branch `main`, Ordner `/`, bereitgestellt. Neue persönliche Daten sind durch diese Freigabe nicht automatisch zur Veröffentlichung freigegeben.
+Christian hat die Veröffentlichung des bestehenden Projektstands inklusive Lernplan und mitgelieferter Kalender im öffentlichen Repository `ciavland/learncourt` und über GitHub Pages ausdrücklich freigegeben. Für GitHub Pages unter **Settings → Pages → Build and deployment** die Quelle **Deploy from a branch**, Branch `main` und Ordner `/ (root)` auswählen und speichern. Die GitHub-Verbindung konnte Pages nicht selbst aktivieren (HTTP 403: Resource not accessible by integration). Neue persönliche Daten sind durch diese Freigabe nicht automatisch zur Veröffentlichung freigegeben.
 
 Die Browserprüfung unter `verification/PRUEFUNG.md` dokumentiert die Übernahme und die Reparatur des JSON-Exports. Der Lernplan ist unverändert.
