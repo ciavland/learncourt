@@ -11,3 +11,8 @@ APP_ORIGIN = "https://ciavland.github.io"
 binding = "DB"
 database_name = "lerncourt"
 database_id = "a03342be-94f4-44dd-b49d-1d725eba8bdb"
+
+[[ratelimits]]
+name = "LOGIN_LIMIT"
+namespace_id = "49071"
+simple = { limit = 10, period = 60 }

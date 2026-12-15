@@ -47,10 +47,10 @@ Christian hat die Veröffentlichung des bestehenden Projektstands inklusive Lern
 
 Die Browserprüfung unter `verification/PRUEFUNG.md` dokumentiert die Übernahme und die Reparatur des JSON-Exports. Die ursprünglichen Lernblöcke bleiben unverändert; neue Prüfungsvorbereitung und Klavierzeiten werden ergänzt.
 
-## Datenhaltung und Synchronisierung
+## Gemeinsamer Plan
 
-Ohne Verbindung speichert Lerncourt den Plan in diesem Browser unter `lerncourt-v2`. Unter «Verbinden» den privaten Planschlüssel eingeben und auf dem Gerät mit dem aktuellen Plan den ersten Upload bestätigen. Auf GitHub Pages fragt ein neuer Browser beim Start nach dem Schlüssel. Mit dem gleichen Schlüssel lädt er den Cloud-Plan automatisch, solange der lokale Ausgangsplan unverändert ist. «Lokal weiterarbeiten» öffnet den Plan ohne Verbindung. Unterschiedliche Stände lassen sich vor der Auswahl lokal als JSON sichern. Die Wahl ersetzt jeweils den ganzen Plan. Alle Personen mit Schlüssel können lesen und schreiben.
+Auf GitHub Pages beim ersten Besuch das gemeinsame Passwort eingeben. Lerncourt lädt zuerst den Plan aus D1. Ein unveränderter Ausgangsplan wird nur bei leerer Datenbank hochgeladen. Bei abweichenden eigenen Änderungen lassen sich die Stände vor der Auswahl als JSON sichern. Die Auswahl ersetzt einen ganzen Plan.
 
-Die App speichert den Schlüssel und den letzten abgeglichenen Stand lokal. «Gerät trennen» entfernt die Verbindung und lässt den lokalen Plan erhalten. Änderungen werden beim Speichern, bei erneuter Verbindung, beim Fensterfokus und einmal pro Minute im sichtbaren Tab abgeglichen. Der Offline-Download und die JSON-Sicherung enthalten keinen Schlüssel. GitHub Pages und andere Apps unter derselben Origin teilen den Browserspeicher. Nur auf vertrauenswürdigen Geräten verbinden.
+Der Browser speichert die Anmeldeberechtigung und den Plan lokal. «Synchronisiert» → «Abmelden» entfernt die Berechtigung. Der lokale Plan bleibt auf dem Gerät. Die App prüft beim Speichern, beim Wechsel in den Tab und alle 30 Sekunden auf Änderungen. Zugangsdaten sind weder im JSON-Export noch im Offline-Download enthalten. Wer eine solche Kopie besitzt, kann ihren Inhalt offline lesen.
 
-Der Worker in `cloudflare/` verwendet D1, Tabelle `plan` aus `schema.sql`, und das Worker-Secret `PLAN_KEY`. Die Version verhindert das Überschreiben eines zwischenzeitlich geänderten Plans. Bei Schlüsselverlust das Secret mit Wrangler ersetzen und die Geräte neu verbinden. Die Datenbank enthält den vollständigen Plan, keine früheren Versionen in der Tabelle. JSON-Sicherungen bleiben sinnvoll.
+Der Worker nutzt die Secrets PLAN_PASSWORD und PLAN_KEY sowie D1 mit schema.sql. Ein Wechsel eines der Secrets macht bisherige Anmeldungen ungültig. Der gemeinsame Plan in D1 ist serverseitig geschützt. Die statischen Dateien mit dem ursprünglichen Plan bleiben öffentlich. Die eigenständige Offline-Version braucht keine Anmeldung.

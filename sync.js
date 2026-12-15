@@ -10,7 +10,7 @@ const starter=starterSnapshot()
 let awaitingFirstRead=!hasLocalPlan
 const syncKey=key+'-cloud'
 const endpoint='https://lerncourt-sync.wieland-christian.workers.dev/plan'
-let connection=null, working=false, conflict=false
+let connection=null, working=false, conflict=false, pendingSave=false
 try {connection=JSON.parse(localStorage.getItem(syncKey))} catch {}
 const syncButton=document.createElement('button')
 syncButton.type='button'
@@ -22,27 +22,52 @@ function statusLabel(label){
  syncButton.textContent=label
  syncButton.title='Geräte synchronisieren'
 }
+const root=document.documentElement
+if(connection?.authVersion!==2){
+ connection=null
+ try{localStorage.removeItem(syncKey)}catch{}
+}
+dlg.addEventListener('cancel',event=>{if(root.classList.contains('locked'))event.preventDefault()})
+function loginDialog(message=''){
+ root.classList.add('locked')
+ modal('Lerncourt','<p>Mit dem Passwort öffnest du den gemeinsamen Lernplan. Dieser Browser bleibt angemeldet.</p><label>Passwort<input id="password" type="password" autocomplete="current-password" required autofocus></label>'+submit('Anmelden'),login)
+ if(message)error(message)
+}
+async function login(){
+ if(working)return
+ working=true
+ const button=$('form').querySelector('.primary')
+ button.disabled=true
+ try{
+  const response=await fetch(new URL('/login',endpoint),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('password').value}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)})
+  if(!response.ok)return error(response.status===429?'Bitte eine Minute warten.':response.status===401?'Passwort stimmt nicht.':'Anmeldung nicht verfügbar.')
+  const {token}=await response.json()
+  $('password').value=''
+  working=false
+  await syncPlan(token)
+ }catch{error('Anmeldung fehlgeschlagen. Bitte Verbindung prüfen.')}
+ finally{working=false;button.disabled=false}
+}
 function syncDialog(){
  if(working)return
- modal('Geräte synchronisieren',connection?
-  '<p>'+esc(syncButton.textContent)+'. Änderungen werden lokal gespeichert und bei verfügbarer Verbindung abgeglichen.</p>'+
-  btn('Jetzt abgleichen','dlg.close();syncPlan()')+btn('Gerät trennen','disconnectPlan()'):
-  '<p>Gib deinen privaten Planschlüssel ein, um den gemeinsamen Plan zu laden.</p><label>Planschlüssel<input id="planKey" type="password" autocomplete="off" required></label>'+submit('Verbinden')+btn('Lokal weiterarbeiten','dlg.close()'),
-  ()=>syncPlan(val('planKey')))
+ if(!connection)return loginDialog()
+ modal('Gemeinsamer Plan','<p>'+esc(syncButton.textContent)+'. Alle angemeldeten Geräte teilen diesen Plan.</p>'+
+  btn('Jetzt abgleichen','dlg.close();syncPlan()')+btn('Abmelden','disconnectPlan()'))
 }
 function disconnectPlan(){
- if(working)return
- localStorage.removeItem(syncKey)
  connection=null
  conflict=false
- statusLabel('Verbinden')
- dlg.close()
+ localStorage.removeItem(syncKey)
+ statusLabel('Anmelden')
+ loginDialog()
 }
 function remember(c,version,snapshot){
- const next={token:c.token,version,snapshot}
+ const next={authVersion:2,token:c.token,version,snapshot}
  localStorage.setItem(syncKey,JSON.stringify(next))
  awaitingFirstRead=false
  connection=next
+ root.classList.remove('locked')
+ if($('password'))dlg.close()
  conflict=false
  statusLabel('Synchronisiert')
 }
@@ -59,7 +84,7 @@ function resolvePlan(c,remote){
   dlg.close()
  }
  window.chooseLocal=()=>{
-  if(!confirm('Cloud-Plan für alle Geräte durch diesen Stand ersetzen?'))return
+  if(working||!confirm('Cloud-Plan für alle Geräte durch diesen Stand ersetzen?'))return
   dlg.close()
   syncPlan(null, { ...c,version:remote.version },true)
  }
@@ -90,18 +115,19 @@ async function syncPlan(token=null,forced=null,overwrite=false){
    return response.json()
   }
   const remote=overwrite?{version:c.version}:await api()
+  if(!token&&!connection)return
   const snapshot=JSON.stringify(data)
   // A missing local plan must never be interpreted as an edit to a cached revision.
   if(!overwrite && (token||awaitingFirstRead) && remote.version>0 && snapshot===starter){
-   if(dlg.open&&!$('planKey')){statusLabel('Update verfügbar');return}
+   if(dlg.open&&!$('password')){statusLabel('Update verfügbar');return}
    applyCloud(c,remote)
    if(token)dlg.close()
    return
   }
   if(!overwrite&&(awaitingFirstRead||remote.version!==c.version)){
-   if(!token&&dlg.open){statusLabel('Update verfügbar');return}
+   if(!token&&dlg.open&&!$('password')){statusLabel('Update verfügbar');return}
    if(remote.version===0){
-    if(!token||!confirm('Diesen lokalen Plan inklusive Notizen als ersten gemeinsamen Plan hochladen?')){statusLabel(connection?'Abgleich prüfen':'Verbinden');return}
+    if(!token||(snapshot!==starter&&!confirm('Diesen lokalen Plan inklusive Notizen als ersten gemeinsamen Plan hochladen?'))){statusLabel(connection?'Abgleich prüfen':'Verbinden');return}
    }else if(snapshot===JSON.stringify(remote.plan)){
     remember(c,remote.version,snapshot)
     if(token)dlg.close()
@@ -114,7 +140,7 @@ async function syncPlan(token=null,forced=null,overwrite=false){
     applyCloud(c,remote)
     return
    }
-  }else if(!overwrite&&snapshot===c.snapshot){statusLabel('Synchronisiert');return}
+  }else if(!overwrite&&snapshot===c.snapshot){root.classList.remove('locked');statusLabel('Synchronisiert');return}
   const result=await api(JSON.stringify({version:remote.version,plan:data}))
   remember(c,result.version,snapshot)
   if(token)dlg.close()
@@ -122,16 +148,27 @@ async function syncPlan(token=null,forced=null,overwrite=false){
  }catch(e){
   const msg=e.message==='401'?'Schlüssel prüfen':e.message==='409'?'Konflikt prüfen':e.message==='413'?'Plan zu gross':'Abgleich ausstehend'
   statusLabel(msg)
-  if(token&&dlg.open&&$('planKey'))error(msg)
+  if(e.message==='401'){disconnectPlan();return}
+  if(token&&dlg.open&&$('password'))error('Plan konnte nicht geladen werden. Bitte erneut anmelden.')
+  else if(root.classList.contains('locked'))loginDialog('Plan konnte nicht geladen werden. Bitte Verbindung prüfen.')
   if(e.message==='409')setTimeout(()=>syncPlan(token||(!connection?c.token:null)),100)
- }finally{working=false}
+ }finally{
+  working=false
+  if(pendingSave&&!conflict){pendingSave=false;setTimeout(syncWhenReady,0)}
+ }
 }
-window.planSaved=()=>{if(connection&&!conflict)syncPlan()}
+window.planSaved=()=>{
+ if(!connection||conflict)return
+ if(working)pendingSave=true
+ else syncPlan()
+}
 function syncWhenReady(){if(connection&&!conflict&&!document.hidden&&!dlg.open)syncPlan()}
-statusLabel(connection?'Abgleich ausstehend':'Verbinden')
-if(!connection&&JSON.stringify(data)===starter&&location.origin==='https://ciavland.github.io')syncDialog()
+statusLabel(connection?'Abgleich ausstehend':'Anmelden')
+if(!connection&&root.classList.contains('locked'))loginDialog()
+if(connection&&root.classList.contains('locked'))syncPlan()
+document.addEventListener('visibilitychange',syncWhenReady)
 window.addEventListener('online',syncWhenReady)
 window.addEventListener('focus',syncWhenReady)
-window.addEventListener('storage',event=>{if(event.key===syncKey&&!event.newValue)disconnectPlan()})
-setInterval(syncWhenReady,60000)
+window.addEventListener('storage',event=>{if(event.key===syncKey&&!event.newValue){connection=null;loginDialog()}})
+setInterval(syncWhenReady,30000)
 syncWhenReady()

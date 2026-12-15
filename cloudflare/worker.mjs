@@ -1,3 +1,7 @@
+async function deviceToken(env){
+  const bytes=new TextEncoder().encode(env.PLAN_KEY+'|lerncourt-device|'+env.PLAN_PASSWORD)
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')
+}
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin')
@@ -5,14 +9,24 @@ export default {
     const headers = {
       'Access-Control-Allow-Origin':env.APP_ORIGIN,
       'Access-Control-Allow-Headers':'Authorization, Content-Type',
-      'Access-Control-Allow-Methods':'GET, PUT, OPTIONS',
+      'Access-Control-Allow-Methods':'GET, PUT, POST, OPTIONS',
       'Cache-Control':'no-store'
     }
     const reply = (status,body=null) => Response.json(body,{status,headers})
-    if (new URL(request.url).pathname !== '/plan') return reply(404)
+    const path=new URL(request.url).pathname
+    if (!['/plan','/login'].includes(path)) return reply(404)
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers})
-    const auth = request.headers.get('Authorization')
-    if (!env.PLAN_KEY || auth !== 'Bearer '+env.PLAN_KEY) return reply(401)
+    if (!env.PLAN_KEY || !env.PLAN_PASSWORD) return reply(503)
+    if (path==='/login'){
+      if(request.method!=='POST')return reply(405)
+      if(Number(request.headers.get('Content-Length'))>1024)return reply(413)
+      const rate=await env.LOGIN_LIMIT.limit({key:request.headers.get('CF-Connecting-IP')||'local'})
+      if(!rate.success)return reply(429)
+      const login=await request.json().catch(()=>null)
+      if(login?.password!==env.PLAN_PASSWORD)return reply(401)
+      return reply(200,{token:await deviceToken(env)})
+    }
+    if(request.headers.get('Authorization')!=='Bearer '+await deviceToken(env))return reply(401)
     if (request.method === 'GET') {
       const row=await env.DB.prepare('SELECT version, payload FROM plan WHERE id=1').first()
       return reply(200,row ? {version:row.version,plan:JSON.parse(row.payload)} : {version:0})
