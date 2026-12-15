@@ -96,9 +96,87 @@ h1{font-size:29px;line-height:1.1;letter-spacing:-1px;margin:0 0 7px;font-weight
 #timerResult{text-align:center;font-weight:600;color:#00705e}
 #timerResult:empty{display:none}
 @media(pointer:coarse){.play-block{width:40px;height:40px}}
+
+#jumps{display:none}
+form{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+form>*{min-width:0}
+dialog{overscroll-behavior:contain}
+body:has(dialog[open]){overflow:hidden}
+#toast{pointer-events:none;bottom:calc(12px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+#toast button{pointer-events:auto}
+@media(pointer:coarse),(max-width:940px){
+ button{touch-action:manipulation}
+ .day button,.colhead button,.icon,.play-block,.moves button{min-width:44px;height:44px}
+ .day .row,.colhead{padding-block:0}
+ .day button,.colhead button{background:#fff9;border-radius:12px;color:#006957}
+ .day,.colhead{padding-top:0}
+ .check,.week .check{width:26px;height:26px;position:relative;margin:9px 9px 9px auto}
+ .check:before{content:"";position:absolute;inset:-11px}
+ .more,.due,.btn,.sub,.evening-add,#toast button,.notify-choice,nav button{min-height:44px}
+ .stats button{min-height:32px}
+ .week .card h3{font-size:16px}
+ .week .tag,.week .card .meta{font-size:14px}
+ dialog input,dialog select,dialog textarea{font-size:16px;min-height:46px}
+ dialog input[type=date]{display:block;min-width:0;max-width:100%}
+ dialog input[type=file]{font-size:14px}
+ dialog .row{flex-wrap:wrap}
+ dialog .row>label{flex:1 1 150px}
+ dialog .row:first-child{flex-wrap:nowrap}
+ dialog .sub{display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}
+ dialog .list{grid-template-columns:minmax(0,1fr)}
+ dialog .timer{font-size:clamp(44px,14vw,65px)}
+ .locked dialog{margin:auto}
+ #toast{padding:6px 12px;font-size:14px}
+ .card{-webkit-touch-callout:none}
+ .tools .btn{overflow-wrap:anywhere}
+}
+@media(max-width:600px){
+ dialog{width:96%;padding:14px;max-height:94dvh;max-width:96%;scroll-padding-top:56px}
+ form>.row:first-child{position:sticky;top:-14px;z-index:1;background:white;padding:6px 0;border-bottom:1px solid #dee5ea}
+ form>.row:first-child h2{font-size:20px}
+ .actions button,.exam-actions button{flex:1 1 100px;margin:0}
+ .actions .primary,.exam-actions .primary{flex-basis:100%}
+ .sub{overflow-wrap:anywhere}
+ #jumps:not(:empty){position:sticky;top:0;z-index:3;display:flex;background:#f6f8fa;padding:4px 0;gap:1px}
+ #jumps button{flex:1;min-width:0;height:44px;color:#006957;background:#e1f1ee;font-size:13px}
+ #jumps button:first-child{border-radius:10px 0 0 10px}
+ #jumps button:last-child{border-radius:0 10px 10px 0;background:#dbe6ec;color:#16384a}
+ #jumps button:active{background:#007966;color:white}
+ .col,.card,.exam,button{scroll-margin-block:56px 64px}
+ .colhead{padding-bottom:10px}
+ .tools .icon{min-width:40px}
+ .tools b{font-size:14px}
+ .tools .btn,.tools select.push{min-height:44px}
+ .tools select.push{padding-right:26px;background-position:right 6px center}
+ .tools .muted,.tools h2{display:none}
+ .tools .push{flex:1 1 112px}
+ .tools{margin-bottom:4px;justify-content:space-between}
+ header .btn,#syncButton{min-height:40px}
+ nav{height:44px}
+
+ .stats button{overflow-wrap:anywhere;min-width:0}
+ .stats span{min-width:0}
+ .tools select.push{font-size:16px;min-width:0}
+ .hero .score{max-width:100%}
+ .progress{flex-wrap:wrap}
+}
+@media(max-width:374px){
+ .tools .icon{min-width:36px}
+ .tools select.push{font-size:14px}
+ .tools b{font-size:13px;letter-spacing:-.3px}
+ nav button{gap:2px}
+ .timer+div+.row{gap:4px}
+ dialog .btn{padding-inline:9px}
+}
+@media(max-height:480px){
+ dialog{max-height:96dvh;padding-block:10px}
+ form>.row:first-child{position:static}
+ .locked body:before{display:none}
+ .locked dialog{margin:auto}
+}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
-<main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="board"></div></main>
+<main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="jumps" role="group" aria-label="Schnellnavigation"></div><div id="board"></div></main>
 <dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script>
 const $=id=>document.getElementById(id),paths={
@@ -375,6 +453,10 @@ function drop(ev,k){
 }
 const bucket=t=>t.done?3:t.d<add(week,7)?0:t.d<add(week,14)?1:2
 function zone(k){return `ondragover="dragOver(event)" ondragleave="if(!this.contains(event.relatedTarget))clearMarker(this)" ondrop="drop(event,'${k}'${view===0?'*1':''})"`}
+function jumpToColumn(index){
+ const col=$('board').children[index]
+ if(col)col.scrollIntoView({block:'start'})
+}
 function go(v){if(v===0)week=base();view=v;filter=0;expanded={};render()}
 function render(){
 data.ex.sort(byDate);data.tasks.sort(byDate)
@@ -384,9 +466,11 @@ $('nav').innerHTML=[1,0,2].map(i=>btn(ic(['board','cal','book'][i])+titles[i],'g
 $('intro').innerHTML=`<div class="score"><h1>Dein Lernplan, Alex</h1><div class="progress">${track(all)}<span>${done(all)} von ${all.length} Blöcken erledigt</span></div></div>
 <div class="stats">${next?btn(ic('flag',17)+'<span><small>Als Nächstes</small>'+esc(next.n)+' · '+fmt(next.d)+'</span>','examUI('+next.id+')',''):'Keine offenen Termine'}</div>`
 $('tools').innerHTML=`<h2>${titles[view]}</h2>${view===1?btn(ic('prev'),'shift(-7)','icon','Vorherige Woche')+'<b>'+fmt(week)+' – '+fmt(add(week,6))+'</b>'+btn(ic('next'),'shift(7)','icon','Nächste Woche')+btn('Startwoche','week=base();render()'):''}<select class="push" aria-label="Fach" onchange="subject=this.value;filter=0;render()"><option value="">Alle Fächer</option>${subs.map(s=>`<option ${s===subject?'selected':''}>${esc(s)}</option>`).join('')}</select>${filter?btn(esc(exam(filter).n)+' '+(exam(filter).d?fmt(exam(filter).d):'Datum offen')+ic('close'),'filter=0;render()'):''}${view===0?btn(ic('sliders')+' Planen','planning()'):''}${btn(ic('plus')+(view===2?'Prüfung':'Lernblock'),view===2?'examUI()':'block()','btn primary')}`
+const jumps=view===1?Array.from({length:7},(_,i)=>day(add(week,i))):view===0?['Diese','Nächste','Später','Erledigt']:[]
+$('jumps').innerHTML=jumps.length?jumps.map((label,i)=>btn(label,'jumpToColumn('+i+')','',view===1?when(add(week,i)):label+(i<2?' Woche':''))).join('')+btn('↑','window.scrollTo(0,0)','','Nach oben zur Navigation'):''
 let b=$('board');b.className=view===1?'week':'grid'
 if(!view)b.innerHTML=['Diese Woche','Nächste Woche','Später','Erledigt'].map((s,k)=>{let a=boardCards(arr.filter(t=>bucket(t)===k),k),d=add(week,k*7);return `<section class="col" ${zone(k)}><div class="row colhead">${ic(['cal','cal','stack','circle'][k],19,['#008a77','#397ac8','#8463c6','#399668'][k])}<h3>${s}</h3><span class="count">${a.length}</span>${k<3?btn(ic('plus'),"block(null,null,'"+d+"')",'push','Lernblock hinzufügen'):''}</div><div class="muted" style="margin:-7px 5px 14px">${k<2?fmt(d)+' – '+fmt(add(d,6)):k===2?'Ab '+fmt(d):'Abgeschlossen'} · ${duration(sum(a))}</div>${a.length?a.slice(0,expanded[k]?undefined:6).map(card).join(''):`<div class="empty">${k===3?medal:ic('cal',34,'#8297a5')}<h3>${k===3?'Dein erster Erfolg wartet':'Noch nichts geplant'}</h3><p class="muted">${k===3?'Hake einen Block ab oder ziehe ihn hierher.':'Ziehe einen Lernblock hierher.'}</p></div>`}${a.length>6?btn(expanded[k]?'Weniger anzeigen':(a.length-6)+' weitere anzeigen','expanded['+k+']=!expanded['+k+'];render()','more'):''}</section>`}).join('')
-if(view===1)$('tools').insertAdjacentHTML('beforeend','<div class="muted" style="width:100%">Gesamt zählt alle Blöcke des Tages ohne Pausen. Beim Verschieben werden Pausen und Puffer mitgerechnet.</div>')
+if(view===1)$('tools').insertAdjacentHTML('beforeend','<div class="muted" style="width:100%">Gesamt ohne Pausen. Beim Verschieben zählen Pausen und Puffer mit.</div>')
 if(view===1)b.innerHTML=Array.from({length:7},(_,i)=>{let d=add(week,i),a=arr.filter(t=>t.d===d);return `<section class="col" ${zone(d)}><div class="day"><div class="row"><b>${when(d)}</b>${btn(ic('plus'),"block(null,null,'"+d+"')",'push','Hinzufügen')}</div>${daySummary(d)}</div>${data.ex.filter(e=>e.d===d).map(e=>btn(esc(e.n),'examUI('+e.id+')','due')).join('')}${weekTimeline(d,a)}</section>`}).join('')
 if(view===2)b.innerHTML=data.ex.filter(a=>!subject||a.s===subject).map(a=>{let t=forEx(a.id);return `<article class="exam" tabindex=0 onkeydown="if(event.key==='Enter')examUI(${a.id})" onclick="examUI(${a.id})"><div class="row wrap">${tag(a.s)}<small class="push">${a.d?when(a.d):'Datum offen'}</small></div><h3>${esc(a.n)}</h3>${track(t)}<small>${done(t)} / ${t.length} Blöcke · ${duration(sum(t))}</small></article>`}).join('')||'Noch keine Termine.'
 if(data.examPending?.length)$('tools').insertAdjacentHTML('beforeend','<div class="note">Die zusätzliche Essayvorbereitung passt an '+data.examPending.map(fmt).join(', ')+' nicht in deinen bearbeiteten Plan. Bitte passende Lernblöcke für Italienisch Essay ergänzen.</div>')
@@ -436,7 +520,7 @@ function removeItem(id,isExam=false){if(isExam&&!confirm('Termin mit allen zugeh
 function examUI(id){let a=exam(id),t=forEx(id)
 modal(a?'Prüfungsdetails':'Neue Prüfung',field('Titel','name',a?.n)+`<div class="row">${field('Fach','subject',a?.s||subject,'text','required list="subjects"')}<datalist id="subjects">${[...new Set(data.ex.map(a=>a.s))].map(s=>'<option>'+esc(s)+'</option>').join('')}</datalist>${field('Termin','dt',a?.d,'date',a?.performance?'':'required')}</div>${notes(a?.notes)}
 ${a?`<div class="row"><b>Lernblöcke · ${done(t)}/${t.length}</b>${btn(ic('plus')+' Block','block(null,'+(a.practiceArea??id)+')','push')}</div><div class="list">${t.map(x=>btn('<small>'+when(x.d)+' · '+x.m+' min</small>'+esc(x.n)+(x.done?' ✓':''),'block('+x.id+')','sub')).join('')}</div>`:''}
-<div class="row">${a?btn('Löschen','removeItem('+id+',true)','warning')+btn('Im Board','dlg.close();subject="";go(0);filter='+id+';render()'):''}${submit()}</div>`,()=>{
+<div class="row exam-actions">${a?btn('Löschen','removeItem('+id+',true)','warning')+btn('Im Board','dlg.close();subject="";go(0);filter='+id+';render()'):''}${submit()}</div>`,()=>{
 let d=val('dt')||null,obj={id:id||Date.now(),n:val('name'),s:val('subject'),d,notes:val('notes')};if(!obj.s||!obj.n||(!d&&!a?.performance)||(d&&d<=data.start))return error('Titel, Fach und Termin nach Planstart angeben.')
 let moved=d?t.filter(x=>x.e===id&&x.d>=d):[];if(moved.length&&!schedule([...on(add(d,-1)),...moved.map(x=>({...x,d:add(d,-1),period:"auto",at:null}))]))return error('Verschiebe zuerst die Blöcke ab dem neuen Termin. Am Vortag fehlt die Zeit.');if(moved.length&&!confirm(moved.length+' Blöcke auf den Vortag verschieben?'))return
 edit(()=>{moved.forEach(x=>{x.d=add(d,-1);x.period="auto";x.at=null});if(a)Object.assign(a,obj);else data.ex.push(obj);subject=''});if(!a)examUI(obj.id)
@@ -449,7 +533,7 @@ let d=opts.sort((a,b)=>a[1]-b[1])[0]?.[0];if(d){if(!isPractice(t))load[d]=(load[
 distribution()}
 function config(){modal('Einstellungen',field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required')+submit()+'<div class="muted">Projekt Gaming ist montags von 16.40 bis 18.15 Uhr eingetragen. Dienstage bleiben bei der automatischen Verteilung frei. Unterricht und Basketball gemäss Kalender bis 19. Februar. Lernstart frühestens 45 Minuten nach der Schule. Vor Basketball bleiben 40 Minuten frei, danach eine Stunde. Um 23 Uhr ist Schlafenszeit. Montags bleibt der Nachmittag vor Projekt Gaming für das Lernen reserviert. Lern- und Klavierblöcke haben keine festen Uhrzeiten. Das Tagesbudget berücksichtigt die Puffer und 10 Minuten Pause zwischen Blöcken. Beim Kalenderexport erscheinen offene Blöcke als Tagesaufgaben ohne Uhrzeit, mit Dauer in der Beschreibung. Das Tagesziel gilt für die Prüfungsvorbereitung; Klavier kommt mit je 20 Minuten IU und EnZ hinzu. In den Weihnachtsferien an verfügbaren Lerntagen, danach mittwochs, freitags und sonntags bis 19. Februar. Die Kalender sind Momentaufnahmen vom 15. Dezember.</div><h3>Dein Plan</h3><div>Start am 21. Dezember 2026 · '+data.ex.length+' Termine · '+duration(sum(data.tasks))+'</div><div class="muted">Online teilen alle angemeldeten Geräte denselben Plan. Eine JSON-Sicherung enthält auch deine Notizen. Die Offline-App enthält den aktuellen Plan.</div>'+btn('Lernzeiten exportieren (.ics)','ics()')+btn('Offline-App herunterladen','offline()')+btn('Plan als JSON sichern','download(JSON.stringify(data),"Lernplan.json","application/json")')+'<label>Sicherung laden<input type="file" accept=".json" onchange="restore(this)"></label>',()=>edit(()=>data.limit=+val('lim')))}
 function download(s,n,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function offline(){let doc=document.documentElement.cloneNode(true);doc.querySelector('#gate')?.remove();doc.querySelector('#syncButton')?.remove();doc.querySelector('script[src]')?.remove();doc.querySelector('dialog').removeAttribute('open');for(let id of ['intro','tools','board','art','dlg','toast'])doc.querySelector('#'+id).innerHTML='';doc.querySelector('#toast').hidden=true;let script=doc.querySelector('script');script.textContent=script.textContent.replace(/const initial=.*\n/,()=>'const initial='+JSON.stringify(data).replaceAll('<','\\u003c')+'\n').replace(/const key='[^']*'/,"const key='learn-"+Date.now()+"'");download('<!doctype html>'+doc.outerHTML,'Lerncourt.html','text/html')}
+function offline(){let doc=document.documentElement.cloneNode(true);doc.querySelector('#gate')?.remove();doc.querySelector('#syncButton')?.remove();doc.querySelector('script[src]')?.remove();doc.querySelector('dialog').removeAttribute('open');for(let id of ['intro','tools','jumps','board','art','dlg','toast'])doc.querySelector('#'+id).innerHTML='';doc.querySelector('#toast').hidden=true;let script=doc.querySelector('script');script.textContent=script.textContent.replace(/const initial=.*\n/,()=>'const initial='+JSON.stringify(data).replaceAll('<','\\u003c')+'\n').replace(/const key='[^']*'/,"const key='learn-"+Date.now()+"'");download('<!doctype html>'+doc.outerHTML,'Lerncourt.html','text/html')}
 function validPlan(x){
  const valid=d=>typeof d==='string'&&iso(date(d))===d
  return x?.start===data.start&&Number.isInteger(x.limit)&&x.limit>0&&Array.isArray(x.ex)&&Array.isArray(x.tasks)&&

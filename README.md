@@ -64,3 +64,9 @@ Der Worker nutzt die Secrets PLAN_PASSWORD und PLAN_KEY sowie D1 mit schema.sql.
 Über ▶ auf einer Karte öffnet sich der Timer mit der Blockdauer. «Bei Ablauf benachrichtigen» aktiviert nach Freigabe eine Systemmeldung für diesen Browser. Der Schalter bleibt lokal gespeichert. Die Meldung enthält keine Lerninhalte. Ohne Freigabe bleibt der Hinweis in der App. Der Timer markiert den Block nicht automatisch als erledigt.
 
 Den Tab bis zum Ablauf geöffnet lassen. Neuladen oder Schliessen beendet den Timer. Hintergrundtabs und Geräte im Ruhezustand können die Meldung verzögern. Auf iOS erfordern Webbenachrichtigungen eine unterstützte, zum Home-Bildschirm hinzugefügte Web-App. Der Service Worker focus-worker.js zeigt Meldungen an und öffnet beim Antippen die App. Er speichert keine Plandaten und lädt keine Seiten aus einem Cache. Der Browsercheck mit node verification/focus.cjs testet die Freigabe und die Ablehnung auf dem lokalen Server an Port 3000.
+
+## Bedienung auf dem Handy
+
+Die Leiste über dem Wochenplan springt direkt zum gewählten Wochentag. Im Lernboard führt sie zu den vier Spalten. Mit ↑ gelangst du wieder zur Hauptnavigation. Zum Verschieben auf einen anderen Tag die Karte öffnen und ihr Datum ändern. Innerhalb eines Tages oder einer Spalte die Pfeile auf der Karte nutzen.
+
+Für die mobilen Tests muss die lokale App auf Port 3000 laufen. `node verification/mobile.cjs` prüft neun Bildschirmgrössen und Touchabläufe in Chromium. `node verification/mobile.cjs webkit` wiederholt sie mit einer installierten Playwright-WebKit-Engine. Der Test nutzt isolierte Browserdaten und greift auf keinen gemeinsamen Plan zu. Die Tests simulieren Mobilbrowser. Bildschirmtastaturen, Benachrichtigungen im Ruhezustand und die systemeigene Dateiauswahl können sich auf realen Geräten anders verhalten.
