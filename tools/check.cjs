@@ -50,8 +50,9 @@ const result = vm.runInContext(`(()=>{
     for(const t of a){
       const [s,e,b,z,g]=busy[d]||[];
       if(e)assert.ok(slot(t)>=e+45,d);
-      if(b)assert.ok(slot(t)+t.m<=b-60,d);
-      if(g)assert.ok(slot(t)+t.m<=g-45,d);
+      if(b)assert.ok(slot(t)+t.m<=b-40 || slot(t)>=z+60,d);
+      assert.ok(slot(t)+t.m<=1380,d);
+      if(g)assert.ok(slot(t)+t.m<=g-45 || slot(t)>=z+60,d);
     }
   }
   for(const [d,v] of Object.entries(busy)) {
@@ -73,19 +74,32 @@ const result = vm.runInContext(`(()=>{
   assert.ok(timeline.indexOf('Probeklausur')<timeline.indexOf('Projekt Gaming'));
   assert.ok(timeline.indexOf('Merkmale')<timeline.indexOf('Projekt Gaming'));
   assert.ok(timeline.indexOf('Projekt Gaming')<timeline.indexOf('Basketball'));
-  // Kapazitätsgrenzen inklusive Pause: Montag 115 Minuten, Dienstag 40 Minuten.
-  assert.equal(dayBudget('2027-01-04',[]).capacity,115);
-  assert.equal(dayBudget('2027-01-05',[]).capacity,40);
-  assert.ok(schedule([{id:1,d:'2027-01-04',m:50},{id:2,d:'2027-01-04',m:55}]));
-  assert.equal(schedule([{id:1,d:'2027-01-04',m:50},{id:2,d:'2027-01-04',m:56}]),null);
-  assert.ok(schedule([{id:1,d:'2027-01-05',m:40,at:0}]));
-  assert.equal(schedule([{id:1,d:'2027-01-05',m:41}]),null);
-  assert.equal(schedule([{id:1,d:'2027-01-05',m:20},{id:2,d:'2027-01-05',m:20}]),null);
+  // Vor und nach Training getrennt prüfen. Training ersetzt die Pause dazwischen.
+  const mo='2027-01-04',tu='2027-01-05',we='2027-01-06',th='2027-01-07';
+  const pair=(d,m,n)=>schedule([{id:1,d,m},{id:2,d,m:n}]);
+  assert.equal(dayBudget(mo,[]).capacity,175);
+  assert.equal(dayBudget(tu,[]).capacity,150);
+  assert.equal(pair(mo,115,60)[2],1320);
+  assert.equal(pair(mo,115,61),null);
+  assert.equal(pair(tu,60,90)[1],1040);
+  assert.equal(pair(tu,60,90)[2],1290);
+  assert.equal(pair(tu,61,90),null);
+  assert.equal(pair(tu,90,60)[1],1290);
+  assert.equal(pair(tu,60,91),null);
+  assert.equal(pair(we,80,80)[2],1080);
+  assert.equal(pair(we,80,81),null);
+  assert.equal(eveningStart(we),null);
+  assert.equal(schedule([{id:1,d:we,m:1,period:'after'}]),null);
+  assert.equal(pair(th,110,90)[2],1290);
+  assert.equal(schedule([{id:1,d:mo,m:61,period:'after'}]),null);
+  assert.equal(schedule([{id:1,d:tu,m:61,period:'before'}]),null);
+  assert.ok(schedule([{id:1,d:tu,m:40,period:'after'},{id:2,d:tu,m:40,period:'after'}]));
+  assert.equal(schedule([{id:1,d:tu,m:40,period:'after'},{id:2,d:tu,m:41,period:'after'}]),null);
   // Mehr als zwei Blöcke sind bei manueller Planung erlaubt, sofern alles passt.
   assert.ok(schedule([{id:1,d:'2027-01-04',m:20},{id:2,d:'2027-01-04',m:20},{id:3,d:'2027-01-04',m:20}]));
   const legacy=[{id:1,d:'2027-01-04',m:20,at:1380},{id:2,d:'2027-01-04',m:20,at:1380}];
   const copy=JSON.stringify(legacy);assert.ok(schedule(legacy));assert.equal(JSON.stringify(legacy),copy);
-  assert.equal(dayBudget('2027-01-04',legacy).remaining,65);
+  assert.equal(dayBudget('2027-01-04',legacy).remaining,125);
   assert.match(card(task(300)),/45 min/);
   assert.ok(!/\\d{2}:\\d{2}/.test(card(task(300))));
   const old=structuredClone(initial);old.tasks[0].notes='Eigene Notiz';old.tasks[0].done=true;

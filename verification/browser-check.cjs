@@ -30,7 +30,7 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  assert.match(wednesday,/Klavier\s*40 min/);
  assert(await page.locator('#board .card .meta').evaluateAll(es=>es.every(e=>! /\d{2}:\d{2}/.test(e.textContent))));
  assert.doesNotMatch(monday+wednesday,/verfügbar|frei|Pausen/);
- assert.equal(await page.evaluate(()=>dayBudget('2027-01-04').remaining),25);
+ assert.equal(await page.evaluate(()=>dayBudget('2027-01-04').remaining),85);
  assert.equal(await page.evaluate(()=>dayBudget('2027-01-06').breaks),20);
  const summary=page.locator('#board > section').nth(2).locator('.day-summary');
  assert.match(await summary.innerText(),/Gesamt\s*1 h 30 min/);
@@ -50,12 +50,36 @@ for(const [name,width,height] of [['desktop',1440,1000],['mobile',390,844]]){
  assert.match(await summary.innerText(),/0 von 4 Blöcken erledigt/);
  await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
  assert.equal(await page.evaluate(()=>task(20000).d),'2026-12-21');
+ // Mittwoch passt mit dem neuen 40-Minuten-Puffer genau ein weiterer 50-Minuten-Block.
  const moving=await page.evaluate(()=>on('2027-01-08').find(t=>t.m===50).id);
  await page.evaluate(id=>{drag=id;drop({preventDefault(){},currentTarget:{classList:{remove(){}}}},'2027-01-06')},moving);
- assert.equal(await page.evaluate(id=>task(id).d,moving),'2027-01-08');
+ assert.equal(await page.evaluate(id=>task(id).d,moving),'2027-01-06');
+ await page.evaluate(()=>{drag=20000;drop({preventDefault(){},currentTarget:{classList:{remove(){}}}},'2027-01-06')});
+ assert.equal(await page.evaluate(()=>task(20000).d),'2026-12-21');
  assert.match(await page.locator('#toast').innerText(),/Nicht verschoben/);
+ await page.evaluate(()=>{data=undo;save()});
+ const firstDay=page.locator('#board > section').first();
+ assert.equal(await page.locator('#board > section').nth(2).locator('.evening-add').count(),0);
+ await firstDay.locator('.card').first().click();
+ await page.locator('#period').selectOption('after');
+ await page.fill('#mins','61');
+ await page.click('#form .primary');
+ assert.match(await page.locator('#err').innerText(),/Tagesbudget/);
+ await page.fill('#mins','60');
+ await page.click('#form .primary');
+ assert.equal(await firstDay.locator('.evening .card').count(),1);
+ assert.equal(await page.evaluate(()=>slot(on('2027-01-04').find(t=>t.period==='after'))),1320);
+ await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
+ assert.equal(await firstDay.locator('.evening .card').count(),0);
+ await firstDay.locator('.evening-add').click();
+ assert.equal(await page.locator('#period').inputValue(),'after');
+ await page.getByRole('button',{name:'Schliessen',exact:true}).click();
  // Drag-and-drop im tatsächlichen Browser, nicht nur über die Planungsfunktion.
  if(name==='desktop'){
+  await firstDay.locator('.card').first().dragTo(firstDay.locator('.evening-add'));
+  assert.equal(await firstDay.locator('.evening .card').count(),1);
+  assert.equal(await page.evaluate(()=>validPlan(JSON.parse(localStorage.getItem(key)))),true);
+  await page.getByRole('button',{name:'Rückgängig',exact:true}).click();
   const original=await page.evaluate(()=>task(319).d);
   const from=page.locator('#board .card').filter({has:page.getByRole('heading',{name:'Merkmale an Textbeispielen erklären',exact:true})}).first();
   await from.dragTo(page.locator('#board > section').nth(5).locator('.day'));

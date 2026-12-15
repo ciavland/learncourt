@@ -85,6 +85,8 @@ h1{font-size:29px;line-height:1.1;letter-spacing:-1px;margin:0 0 7px;font-weight
 .day-summary .track{margin:6px 0 4px;background:#cfdde5}
 .day-summary .track b{background:#00846e}
 @media(min-width:1151px) and (max-width:1260px){.day-time svg{display:none}}
+.evening-add{width:100%;border:1px dashed #88aaa9;color:#08665a;border-radius:8px;font-size:13px;padding:9px 2px;margin-bottom:9px;gap:3px}
+.evening-add:hover,.evening.over .evening-add{background:#d1f3e9}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
 <main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="board"></div></main>
@@ -135,16 +137,63 @@ function btn(label,fn,cls='btn',title=''){return `<button type="button" class="$
 
 const busy={"2027-02-17":[450,945],"2027-01-15":[450,780],"2027-02-11":[505,945,1140,1230],"2027-02-09":[450,995,1140,1230],"2027-02-01":[450,780,1170,1260,1000,1095],"2027-01-20":[450,945,1200,1320],"2027-01-13":[450,945,1200,1320],"2027-01-22":[450,780],"2027-01-07":[505,945,1140,1230],"2027-02-12":[450,780],"2027-01-18":[450,780,1170,1260,1000,1095],"2027-01-29":[450,780],"2027-01-08":[450,780],"2027-01-28":[505,945,1140,1230],"2027-01-19":[450,995,1140,1230],"2027-01-06":[450,945,1200,1320],"2027-02-15":[450,780,null,null,1000,1095],"2027-02-05":[450,780],"2027-01-05":[450,995,1140,1230],"2027-01-04":[450,780,1170,1260,1000,1095],"2027-01-21":[505,945,1140,1230],"2027-02-04":[505,945,1140,1230],"2027-02-03":[450,945,1200,1320],"2027-01-11":[450,780,1170,1260,1000,1095],"2027-01-26":[450,995,1140,1230],"2027-02-08":[450,780,1170,1260,1000,1095],"2027-02-19":[450,780],"2027-02-18":[505,945],"2027-01-27":[450,945,1200,1320],"2027-02-10":[450,945,1200,1320],"2027-02-16":[450,995],"2027-02-02":[450,995,1140,1230],"2027-01-12":[450,995,1140,1230],"2027-01-14":[505,945,1140,1230],"2027-01-25":[450,780,1170,1260,1000,1095]}
 const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
-function bounds(d){let [s,e,b,z,g]=busy[d]||[];if(g)return [840,955];return [e?e+45:600,b?b-60:e?1200:1080]}
+const bedtime=23*60,trainingBefore=40,trainingAfter=60
+function bounds(d){
+ const [,schoolEnd,training,,gaming]=busy[d]||[]
+ const start=gaming?840:schoolEnd?schoolEnd+45:600
+ const end=training?training-trainingBefore:schoolEnd?1200:1080
+ return [start,Math.min(end,gaming?gaming-45:bedtime)]
+}
+function eveningStart(d){
+ const end=busy[d]?.[3]
+ return end && end+trainingAfter<bedtime?end+trainingAfter:null
+}
 function fixedEvents(d){let [s,e,b,z,g]=busy[d]||[];return [[s,e,'Schule',''],[g,busy[d]?.[5],'Projekt Gaming',''],[b,z,'Basketball','sport']].filter(([start])=>start!=null).map(([start,end,title,cls])=>({at:start,html:`<div class="fixed ${cls}">${title}<br>${hm(start)}–${hm(end)}</div>`}))}
 function timetable(d){return fixedEvents(d).sort((a,b)=>a.at-b.at).map(x=>x.html).join('')}
-function weekTimeline(d,tasks){return [...fixedEvents(d),{at:bounds(d)[0],html:tasks.map(card).join('')}].sort((a,b)=>a.at-b.at).map(x=>x.html).join('')}
+function weekTimeline(d,tasks){
+ const late=eveningStart(d),slots=late?schedule(on(d)):null
+ const groups=[[],[]]
+ for(const t of tasks)groups[slots&&slots[t.id]>=late?1:0].push(t)
+ const events=[...fixedEvents(d),{at:bounds(d)[0],html:groups[0].map(card).join('')}]
+ if(late)events.push({at:late,html:`<div class="evening">${btn(ic('plus',15)+'Nach Basketball',"block(null,null,'"+d+"','after')",'evening-add')}${groups[1].map(card).join('')}</div>`})
+ return events.sort((a,b)=>a.at-b.at).map(x=>x.html).join('')
+}
+// Try all reachable evening loads. Keep each block whole and prefer the earlier window.
+function fitDay(d,list){
+ const [start,end]=bounds(d),late=eveningStart(d)
+ const earlyMax=Math.max(0,end-start),lateMax=late?bedtime-late:0
+ if(list.some(t=>!Number.isInteger(t.m)||t.m<=0))return null
+ // Charge a pause per block, then refund the last pause in each occupied window.
+ let options=new Map([[0,[]]]),total=0
+ for(const t of list){
+  const cost=t.m+10
+  total+=cost
+  const next=new Map()
+  for(const [load,group] of options){
+   if(t.period!=='after'&&total-load<=earlyMax+10&&!next.has(load))next.set(load,group)
+   if(t.period!=='before'&&load+cost<=lateMax+10)next.set(load+cost,[...group,t])
+  }
+  options=next
+  if(!options.size)return null
+ }
+ const evening=new Set(options.get(Math.min(...options.keys())))
+ const slots={},cursor=[start,late]
+ for(const t of list){
+  const i=evening.has(t)?1:0
+  slots[t.id]=cursor[i]
+  cursor[i]+=t.m+10
+ }
+ return {slots,lateCount:evening.size}
+}
 function dayBudget(d,list=on(d)){
- const [start,end]=bounds(d),capacity=Math.max(0,end-start),blocks=sum(list),breaks=Math.max(0,list.length-1)*10;
- return {capacity,blocks,breaks,used:blocks+breaks,remaining:capacity-blocks-breaks};
+ const [start,end]=bounds(d),late=eveningStart(d),fit=fitDay(d,list)
+ const capacity=Math.max(0,end-start)+(late?bedtime-late:0),blocks=sum(list)
+ const split=fit?fit.lateCount>0&&fit.lateCount<list.length:late&&list.length>1
+ const breaks=Math.max(0,list.length-(split?2:1))*10
+ return {capacity,blocks,breaks,used:blocks+breaks,remaining:capacity-blocks-breaks,fits:!!fit}
 }
 function conflictText(budget){
- return 'Mit Pausen und Puffern fehlen '+duration(-budget.remaining)+'.'
+ return budget.remaining<0?'Mit Pausen und Puffern fehlen '+duration(-budget.remaining)+'.':'Die Blöcke passen mit Pausen und Puffern nicht in die gewählten Zeitfenster.'
 }
 function daySummary(d){
  const tasks=on(d)
@@ -155,15 +204,23 @@ function daySummary(d){
  <div class="day-time"><span>${ic('piano',15,'#7550a0')}Klavier</span><strong>${duration(music)}</strong></div>
  <div class="day-time total">Gesamt<span>${duration(budget.blocks)}</span></div>
  ${track(tasks)}<span>${done(tasks)} von ${tasks.length} ${tasks.length===1?'Block':'Blöcken'} erledigt</span>
- ${budget.remaining<0?'<div class="warning">'+conflictText(budget)+'</div>':''}</div>`
+ ${!budget.fits?'<div class="warning">'+conflictText(budget)+'</div>':''}</div>`
 }
 // Interne Packprobe für das Tagesbudget, keine festen Startzeiten für Lernkarten.
 // Alte at-Felder bleiben für JSON-Sicherungen erhalten und werden ignoriert.
-function schedule(list){let next={},result={};for(const t of list){
- const [start,end]=bounds(t.d),p=next[t.d]??start;
- if(!Number.isInteger(t.m)||t.m<=0||p+t.m>end)return null;
- result[t.id]=p;next[t.d]=p+t.m+10;
-}return result}
+function schedule(list){
+ const days=new Map(),result={}
+ for(const t of list){
+  if(!days.has(t.d))days.set(t.d,[])
+  days.get(t.d).push(t)
+ }
+ for(const [d,tasks] of days){
+  const fit=fitDay(d,tasks)
+  if(!fit)return null
+  Object.assign(result,fit.slots)
+ }
+ return result
+}
 function addExamPlan(plan){
  if(plan.examVersion>=1)return false;
  const events=[{id:20,d:'2027-01-31',n:'Italienisch Essay',s:'Italienisch'},{id:21,d:null,n:'Vorführung IU',s:'Klavier · IU',performance:true,practiceArea:-101},{id:22,d:null,n:'Vorführung EnZ',s:'Klavier · EnZ',performance:true,practiceArea:-102}];
@@ -198,7 +255,9 @@ function addPracticePlan(plan){
 }
 function slot(t){return schedule(on(t.d))?.[t.id]}
 function range(t){return duration(t.m)+(slot(t)==null?' · Tagesplan zu voll':'')}
-function checkDay(d,t,m){return schedule([...on(d).filter(x=>x!==t),{id:-1,m,d}])}
+function proposedDay(d,t,m,period){
+ return dayBudget(d,[...on(d).filter(x=>x!==t),{id:-1,m,d,period}])
+}
 function ics(){
 const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lerncourt//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:Lerncourt'],stamp=d=>d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z',day=d=>d.replaceAll('-',''),text=s=>s.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n');
 for(const t of data.tasks.filter(t=>!t.done))lines.push('BEGIN:VEVENT','UID:lc2-'+t.id+'@lerncourt','DTSTAMP:'+stamp(new Date()),'DTSTART;VALUE=DATE:'+day(t.d),'DTEND;VALUE=DATE:'+day(add(t.d,1)),'SUMMARY:'+text(exam(t.e).s+' – '+t.n),'DESCRIPTION:'+text(t.m+' Minuten. Flexibler Lernblock ohne feste Uhrzeit.'),'TRANSP:TRANSPARENT','END:VEVENT');
@@ -216,9 +275,13 @@ function boardCards(list,k){
  const ranks=new Map(ids.map((id,i)=>[id,i]))
  return list.sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity))
 }
-function visibleCards(col){return [...col.querySelectorAll('.card')]}
+function visibleCards(col,id=drag){
+ const cards=[...col.querySelectorAll('.card')]
+ const source=cards.find(el=>Number(el.dataset.id)===id)
+ return source?cards.filter(el=>el.closest('.evening')===source.closest('.evening')):cards
+}
 function reorder(col,t,index){
- const shown=visibleCards(col).map(el=>task(Number(el.dataset.id)))
+ const shown=visibleCards(col,t.id).map(el=>task(Number(el.dataset.id)))
  const from=shown.indexOf(t)
  if(from<0||from===index)return
  shown.splice(from,1)
@@ -236,7 +299,7 @@ function reorder(col,t,index){
  },'Reihenfolge geändert')
 }
 function stepCard(el,delta){
- const col=el.closest('.col'),cards=visibleCards(col),index=cards.indexOf(el)+delta
+ const col=el.closest('.col'),cards=visibleCards(col,Number(el.dataset.id)),index=cards.indexOf(el)+delta
  if(!cards[index])return
  const id=Number(el.dataset.id)
  reorder(col,task(id),index)
@@ -269,29 +332,37 @@ function dragOver(ev){
  if(drag==null)return
  ev.preventDefault()
  const col=ev.currentTarget
- col.classList.add('over')
- if(!col.querySelector('.card[data-id="'+drag+'"]'))return
- const {before,last}=insertion(col,ev.clientY)
  clearMarker(col)
+ const source=col.querySelector('.card[data-id="'+drag+'"]'),target=ev.target.closest('.evening')
+ if(!source||source.closest('.evening')!==target){
+  (target||col).classList.add('over')
+  return
+ }
+ const {before,last}=insertion(col,ev.clientY)
  if(before)before.classList.add('insert-before')
  else last?.classList.add('insert-after')
 }
 function clearMarker(col){
  col.classList.remove('over')
+ col.querySelector('.evening')?.classList.remove('over')
  col.querySelectorAll('.insert-before,.insert-after').forEach(el=>el.classList.remove('insert-before','insert-after'))
 }
 function drop(ev,k){
  ev.preventDefault();ev.currentTarget.classList.remove('over');const t=task(drag);if(!t)return;
  const same=view===1?t.d===k:bucket(t)===k
- const index=same?insertion(ev.currentTarget,ev.clientY).index:null
+ const after=!!ev.target?.closest('.evening')
+ const change=same&&view===1&&eveningStart(k)&&after!==(slot(t)>=eveningStart(k))
+ const index=same&&!change?insertion(ev.currentTarget,ev.clientY).index:null
  endDrag()
- if(same)return reorder(ev.currentTarget,t,index)
+ if(same&&!change)return reorder(ev.currentTarget,t,index)
  if(k===3)return toggle(t.id);
  const d=view===1?k:add(week,k*7+(date(t.d).getDay()+6)%7);
 
  if(d>=deadline(exam(t.e))||d<data.start)return notify('Nicht verschoben: Der Tag muss ab Planstart und vor der Prüfung liegen.');
- if(!checkDay(d,t,t.m))return notify('Nicht verschoben: '+conflictText(dayBudget(d,[...on(d).filter(x=>x!==t),{m:t.m}])));
- edit(()=>{t.d=d;if(!view)t.done=false},'Verschoben auf '+when(d));
+ const period=after?'after':change?'before':'auto'
+ const budget=proposedDay(d,t,t.m,period)
+ if(!budget.fits)return notify('Nicht verschoben: '+conflictText(budget))
+ edit(()=>{t.d=d;t.period=period;if(!view)t.done=false},'Verschoben auf '+when(d))
 }
 const bucket=t=>t.done?3:t.d<add(week,7)?0:t.d<add(week,14)?1:2
 function zone(k){return `ondragover="dragOver(event)" ondragleave="if(!this.contains(event.relatedTarget))clearMarker(this)" ondrop="drop(event,'${k}'${view===0?'*1':''})"`}
@@ -321,46 +392,53 @@ function shift(n){week=add(week,n);render()}
 const dlg=$('dlg'),field=(label,id,v,type='text',attrs='required')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(v)}" ${attrs}></label>`,notes=v=>`<label>Stoff, Lernziele und Notizen<textarea id="notes" rows="3" placeholder="Kapitel, Seiten, offene Fragen …">${esc(v)}</textarea></label>`,val=id=>$(id).value.trim(),submit=n=>`<button class="btn primary push">${n||'Speichern'}</button>`
 function modal(title,body,fn){dlg.innerHTML=`<form id="form"><div class="row"><h2>${title}</h2>${btn(ic('close'),'dlg.close()','icon push','Schliessen')}</div>${body}<span class="warning" id="err"></span></form>`;$('form').onsubmit=e=>{e.preventDefault();fn?.()};if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function error(s){$('err').textContent=s;$('err').scrollIntoView({block:'nearest'})}
-function block(id,e,d){
+function block(id,e,d,period='auto'){
 if(!data.ex.length)return examUI()
 let t=task(id),a=exam(t?.e||e||filter)||[...data.ex,...practiceAreas].find(x=>(!subject||subject===x.s)&&deadline(x)>(d||week))||data.ex[0],dt=d||t?.d||(week>=deadline(a)?add(a.d,-1):week)
 modal(t?'Lernblock bearbeiten':'Neuer Lernblock',`
 <label>Prüfung oder Übungsbereich<select id="eid" onchange="previewDay()">${[...data.ex,...practiceAreas].map(x=>`<option value="${x.id}" ${x===a?'selected':''}>${esc(x.n)}${x.practice?' · Klavier':x.d?' · '+fmt(x.d):' · Datum offen'}</option>`).join('')}</select></label>
 <div id="syllabus" class="muted"></div>
 ${field('Aufgabe','name',t?.n||'','text','required placeholder="Was möchtest du schaffen?"')}
-<div class="row">${field('Datum','dt',dt,'date','required onchange="previewDay()"')}${field('Minuten','mins',t?.m||45,'number','min=1 max=480 required oninput="previewDay()"')}</div><div class="row wrap" id="fixed"></div><div id="load" class="muted"></div>
+<div class="row">${field('Datum','dt',dt,'date','required onchange="previewDay()"')}${field('Minuten','mins',t?.m||45,'number','min=1 max=480 required oninput="previewDay()"')}</div><div class="row wrap" id="fixed"></div><label id="periodLabel">Zeitfenster<select id="period" onchange="previewDay()"><option value="auto">Automatisch</option><option value="before">Vor Basketball</option><option value="after">Nach Basketball</option></select></label>
+<div id="windowInfo" class="muted"></div><div id="load" class="muted"></div>
 <label>Lernmethode<select id="method">${['Instrument üben','Stoff erarbeiten','Karteikarten','Übungen lösen','Frei erklären','Prüfung simulieren','Fehler korrigieren','Schreiben','Vortrag proben','Projektarbeit','Eigene Methode'].map(m=>`<option ${m===(t?.method||method(t?.n||''))?'selected':''}>${m}</option>`).join('')}</select></label>
 ${guide(t)}${notes(t?.notes)}<div class="row wrap actions">${t?btn('Löschen','removeItem('+id+')','warning')+btn('Kopieren','copyBlock('+id+')')+btn(t.done?'Öffnen':'Erledigt','toggle('+id+')'):''}${submit()}</div>`,()=>{
 let a=exam(+val('eid')),date=val('dt');if(!val('name'))return error('Aufgabe fehlt.');if(date>=deadline(a)||date<data.start)return error('Bitte wähle einen Tag vom '+fmt(data.start)+' bis '+fmt(add(a.d,-1))+'.')
-if(!checkDay(date,t,+val('mins')))return error('Tagesbudget überschritten: '+conflictText(dayBudget(date,[...on(date).filter(x=>x!==t),{m:+val('mins')}]))+' Dauer kürzen oder einen anderen Tag wählen.')
-let obj={id:id||Date.now(),d:date,e:a.id,n:val('name'),m:+val('mins'),notes:val('notes'),method:val('method')};edit(()=>{if(t){if(t.method!==obj.method||obj.e!==t.e)t.tip='';Object.assign(t,obj);}else data.tasks.push(obj);if(subject)subject=a.s;if(filter)filter=a.practice?0:a.id;if(view===1)week=mon(date)},'Gespeichert für '+when(date))})
+const proposed=proposedDay(date,t,+val('mins'),val('period'))
+if(!proposed.fits)return error('Tagesbudget überschritten: '+conflictText(proposed)+' Dauer kürzen oder einen anderen Zeitraum wählen.')
+let obj={id:id||Date.now(),d:date,period:val('period'),e:a.id,n:val('name'),m:+val('mins'),notes:val('notes'),method:val('method')};edit(()=>{if(t){if(t.method!==obj.method||obj.e!==t.e)t.tip='';Object.assign(t,obj);}else data.tasks.push(obj);if(subject)subject=a.s;if(filter)filter=a.practice?0:a.id;if(view===1)week=mon(date)},'Gespeichert für '+when(date))})
 function method(n){return /Voci|Wörter|Wortschatz|Karten|Lernkarten/.test(n)?'Karteikarten':/Fehler|korrigieren/.test(n)?'Fehler korrigieren':/Probeprüfung|Probeklausur|test|auf Zeit/.test(n)?'Prüfung simulieren':/Vortrag|Generalprobe/.test(n)?'Vortrag proben':/Projekt|Rohfassung|Hauptteil/.test(n)?'Projektarbeit':/erklären|abrufen/.test(n)?'Frei erklären':/schreiben|Aufsatz|Essay|Einleitung/.test(n)?'Schreiben':/rechnen|lösen|üben|trainieren/.test(n)?'Übungen lösen':'Stoff erarbeiten'}
+$('period').value=t?.period||period
 window.previewDay=()=>{
- const d=val('dt'),x=exam(+val('eid')),candidate={m:+val('mins')},list=[...on(d).filter(z=>z!==t),candidate],budget=dayBudget(d,list),m=sum(school(on(d).filter(z=>z!==t)))+(x.practice?0:candidate.m);
+ const d=val('dt'),x=exam(+val('eid')),late=eveningStart(d),minutes=+val('mins')
+ $('periodLabel').style.display=late?'block':'none'
+ if(!late)$('period').value='auto'
+ $('windowInfo').textContent=busy[d]?.[2]?'Vor Basketball bis '+hm(bounds(d)[1])+' Uhr. '+(late?'Danach von '+hm(late)+' bis 23:00 Uhr.':'Nach dem Training bleibt bis 23 Uhr keine Lernzeit.'):''
+ const budget=proposedDay(d,t,minutes,val('period')),m=sum(school(on(d).filter(z=>z!==t)))+(x.practice?0:minutes);
  $('fixed').innerHTML=timetable(d);$('syllabus').textContent=x.notes||'';
- $('load').className=budget.remaining<0||d>=deadline(x)||d<data.start?'note':'muted';
- $('load').textContent=d>=deadline(x)?'Dieser Block muss vor der Prüfung liegen.':d<data.start?'Planstart am '+fmt(data.start):budget.remaining<0?conflictText(budget):'Gesamt ohne Pausen · '+duration(budget.blocks)+(m>data.limit?' · über dem Lernziel von '+data.limit+' min':'');
+ $('load').className=!budget.fits||d>=deadline(x)||d<data.start?'note':'muted';
+ $('load').textContent=d>=deadline(x)?'Dieser Block muss vor der Prüfung liegen.':d<data.start?'Planstart am '+fmt(data.start):!budget.fits?conflictText(budget):'Gesamt ohne Pausen · '+duration(budget.blocks)+(m>data.limit?' · über dem Lernziel von '+data.limit+' min':'');
 }
 
 previewDay()
 }
-function copyBlock(id){let t=task(id);block(null,t.e,t.d);$('name').value=t.n;$('mins').value=t.m;$('notes').value=t.notes||'';if(t.method)$('method').value=t.method;previewDay()}
+function copyBlock(id){let t=task(id);block(null,t.e,t.d,t.period);$('name').value=t.n;$('mins').value=t.m;$('notes').value=t.notes||'';if(t.method)$('method').value=t.method;previewDay()}
 function removeItem(id,isExam=false){if(isExam&&!confirm('Termin mit allen zugehörigen Lernblöcken löschen?'))return;edit(()=>{if(isExam){filter=0;subject='';data.ex=data.ex.filter(x=>x.id!==id)}data.tasks=data.tasks.filter(x=>isExam?x.e!==id:x.id!==id)},'Gelöscht')}
 function examUI(id){let a=exam(id),t=forEx(id)
 modal(a?'Prüfungsdetails':'Neue Prüfung',field('Titel','name',a?.n)+`<div class="row">${field('Fach','subject',a?.s||subject,'text','required list="subjects"')}<datalist id="subjects">${[...new Set(data.ex.map(a=>a.s))].map(s=>'<option>'+esc(s)+'</option>').join('')}</datalist>${field('Termin','dt',a?.d,'date',a?.performance?'':'required')}</div>${notes(a?.notes)}
 ${a?`<div class="row"><b>Lernblöcke · ${done(t)}/${t.length}</b>${btn(ic('plus')+' Block','block(null,'+(a.practiceArea??id)+')','push')}</div><div class="list">${t.map(x=>btn('<small>'+when(x.d)+' · '+x.m+' min</small>'+esc(x.n)+(x.done?' ✓':''),'block('+x.id+')','sub')).join('')}</div>`:''}
 <div class="row">${a?btn('Löschen','removeItem('+id+',true)','warning')+btn('Im Board','dlg.close();subject="";go(0);filter='+id+';render()'):''}${submit()}</div>`,()=>{
 let d=val('dt')||null,obj={id:id||Date.now(),n:val('name'),s:val('subject'),d,notes:val('notes')};if(!obj.s||!obj.n||(!d&&!a?.performance)||(d&&d<=data.start))return error('Titel, Fach und Termin nach Planstart angeben.')
-let moved=d?t.filter(x=>x.e===id&&x.d>=d):[];if(moved.length&&!schedule([...on(add(d,-1)),...moved.map(x=>({...x,d:add(d,-1),at:null}))]))return error('Verschiebe zuerst die Blöcke ab dem neuen Termin. Am Vortag fehlt die Zeit.');if(moved.length&&!confirm(moved.length+' Blöcke auf den Vortag verschieben?'))return
-edit(()=>{moved.forEach(x=>{x.d=add(d,-1);x.at=null});if(a)Object.assign(a,obj);else data.ex.push(obj);subject=''});if(!a)examUI(obj.id)
+let moved=d?t.filter(x=>x.e===id&&x.d>=d):[];if(moved.length&&!schedule([...on(add(d,-1)),...moved.map(x=>({...x,d:add(d,-1),period:"auto",at:null}))]))return error('Verschiebe zuerst die Blöcke ab dem neuen Termin. Am Vortag fehlt die Zeit.');if(moved.length&&!confirm(moved.length+' Blöcke auf den Vortag verschieben?'))return
+edit(()=>{moved.forEach(x=>{x.d=add(d,-1);x.period="auto";x.at=null});if(a)Object.assign(a,obj);else data.ex.push(obj);subject=''});if(!a)examUI(obj.id)
 })}
-function planning(){modal('Tag freihalten',`<p>Verteile offene Blöcke eines Tages auf andere Tage vor der jeweiligen Prüfung. Bereits erledigte Blöcke bleiben stehen.</p>${field('Datum','dt',data.tasks.find(t=>!t.done&&t.d>=week)?.d||week,'date','required onchange="distribution()"')}${field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required oninput="distribution()"')}<div id="suggest"></div>${submit('Plan übernehmen')}`,()=>{if(!moves.length)return error('Keine passenden Blöcke zum Verschieben.');edit(()=>{data.limit=+val('lim');moves.forEach(([t,d])=>{t.d=d;t.at=null})},moves.length+' Blöcke neu verteilt')})
+function planning(){modal('Tag freihalten',`<p>Verteile offene Blöcke eines Tages auf andere Tage vor der jeweiligen Prüfung. Bereits erledigte Blöcke bleiben stehen.</p>${field('Datum','dt',data.tasks.find(t=>!t.done&&t.d>=week)?.d||week,'date','required onchange="distribution()"')}${field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required oninput="distribution()"')}<div id="suggest"></div>${submit('Plan übernehmen')}`,()=>{if(!moves.length)return error('Keine passenden Blöcke zum Verschieben.');edit(()=>{data.limit=+val('lim');moves.forEach(([t,d])=>{t.d=d;t.period="auto";t.at=null})},moves.length+' Blöcke neu verteilt')})
 let moves=[]
 window.distribution=()=>{let dt=val('dt'),limit=+val('lim'),load={},a=on(dt).filter(t=>!t.done).sort((a,b)=>deadline(exam(a.e)).localeCompare(deadline(exam(b.e))));moves=[];school(data.tasks).forEach(t=>load[t.d]=(load[t.d]||0)+t.m)
-$('suggest').innerHTML=a.map(t=>{let opts=[];for(let i=1;i<=21;i++)for(let d of [add(dt,i),add(dt,-i)])if(d>=data.start&&d>=today&&date(d).getDay()!==2&&d<deadline(exam(t.e))&&!['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01'].includes(d)&&(isPractice(t)?sum(on(d).filter(isPractice))+sum(moves.filter(x=>x[1]===d&&isPractice(x[0])).map(x=>x[0]))+t.m<=40:(load[d]||0)+t.m<=limit&&school(on(d)).length+moves.filter(x=>x[1]===d&&!isPractice(x[0])).length<2)&&schedule([...on(d),...moves.filter(x=>x[1]===d).map(x=>({...x[0],d,at:null})),{...t,d,at:null}]))opts.push([d,i*10+(load[d]||0)/5+(data.ex.some(x=>x.d===d)?15:0)+(forEx(t.e).some(z=>z.d===d)?18:0)])
+$('suggest').innerHTML=a.map(t=>{let opts=[];for(let i=1;i<=21;i++)for(let d of [add(dt,i),add(dt,-i)])if(d>=data.start&&d>=today&&date(d).getDay()!==2&&d<deadline(exam(t.e))&&!['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01'].includes(d)&&(isPractice(t)?sum(on(d).filter(isPractice))+sum(moves.filter(x=>x[1]===d&&isPractice(x[0])).map(x=>x[0]))+t.m<=40:(load[d]||0)+t.m<=limit&&school(on(d)).length+moves.filter(x=>x[1]===d&&!isPractice(x[0])).length<2)&&schedule([...on(d),...moves.filter(x=>x[1]===d).map(x=>({...x[0],d,period:"auto",at:null})),{...t,d,period:"auto",at:null}]))opts.push([d,i*10+(load[d]||0)/5+(data.ex.some(x=>x.d===d)?15:0)+(forEx(t.e).some(z=>z.d===d)?18:0)])
 let d=opts.sort((a,b)=>a[1]-b[1])[0]?.[0];if(d){if(!isPractice(t))load[d]=(load[d]||0)+t.m;moves.push([t,d])}return '<p>'+esc(t.n)+' · <b>'+(d?when(d):'Kein Platz, bleibt stehen')+'</b></p>'}).join('')||'Keine offenen Blöcke.'}
 distribution()}
-function config(){modal('Einstellungen',field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required')+submit()+'<div class="muted">Projekt Gaming ist montags von 16.40 bis 18.15 Uhr eingetragen. Dienstage bleiben bei der automatischen Verteilung frei. Unterricht und Basketball gemäss Kalender bis 19. Februar. Lernstart frühestens 45 Minuten nach der Schule, Ende spätestens 60 Minuten vor dem Training. Lern- und Klavierblöcke haben keine festen Uhrzeiten. Das Tagesbudget berücksichtigt die Puffer und 10 Minuten Pause zwischen Blöcken. Beim Kalenderexport erscheinen offene Blöcke als Tagesaufgaben ohne Uhrzeit, mit Dauer in der Beschreibung. Das Tagesziel gilt für die Prüfungsvorbereitung; Klavier kommt mit je 20 Minuten IU und EnZ hinzu. In den Weihnachtsferien an verfügbaren Lerntagen, danach mittwochs, freitags und sonntags bis 19. Februar. Die Kalender sind Momentaufnahmen vom 15. Dezember.</div><h3>Dein Plan</h3><div>Start am 21. Dezember 2026 · '+data.ex.length+' Termine · '+duration(sum(data.tasks))+'</div><div class="muted">Online teilen alle angemeldeten Geräte denselben Plan. Eine JSON-Sicherung enthält auch deine Notizen. Die Offline-App enthält den aktuellen Plan.</div>'+btn('Lernzeiten exportieren (.ics)','ics()')+btn('Offline-App herunterladen','offline()')+btn('Plan als JSON sichern','download(JSON.stringify(data),"Lernplan.json","application/json")')+'<label>Sicherung laden<input type="file" accept=".json" onchange="restore(this)"></label>',()=>edit(()=>data.limit=+val('lim')))}
+function config(){modal('Einstellungen',field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required')+submit()+'<div class="muted">Projekt Gaming ist montags von 16.40 bis 18.15 Uhr eingetragen. Dienstage bleiben bei der automatischen Verteilung frei. Unterricht und Basketball gemäss Kalender bis 19. Februar. Lernstart frühestens 45 Minuten nach der Schule. Vor Basketball bleiben 40 Minuten frei, danach eine Stunde. Um 23 Uhr ist Schlafenszeit. Montags bleibt der Nachmittag vor Projekt Gaming für das Lernen reserviert. Lern- und Klavierblöcke haben keine festen Uhrzeiten. Das Tagesbudget berücksichtigt die Puffer und 10 Minuten Pause zwischen Blöcken. Beim Kalenderexport erscheinen offene Blöcke als Tagesaufgaben ohne Uhrzeit, mit Dauer in der Beschreibung. Das Tagesziel gilt für die Prüfungsvorbereitung; Klavier kommt mit je 20 Minuten IU und EnZ hinzu. In den Weihnachtsferien an verfügbaren Lerntagen, danach mittwochs, freitags und sonntags bis 19. Februar. Die Kalender sind Momentaufnahmen vom 15. Dezember.</div><h3>Dein Plan</h3><div>Start am 21. Dezember 2026 · '+data.ex.length+' Termine · '+duration(sum(data.tasks))+'</div><div class="muted">Online teilen alle angemeldeten Geräte denselben Plan. Eine JSON-Sicherung enthält auch deine Notizen. Die Offline-App enthält den aktuellen Plan.</div>'+btn('Lernzeiten exportieren (.ics)','ics()')+btn('Offline-App herunterladen','offline()')+btn('Plan als JSON sichern','download(JSON.stringify(data),"Lernplan.json","application/json")')+'<label>Sicherung laden<input type="file" accept=".json" onchange="restore(this)"></label>',()=>edit(()=>data.limit=+val('lim')))}
 function download(s,n,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function offline(){let doc=document.documentElement.cloneNode(true);doc.querySelector('#gate')?.remove();doc.querySelector('#syncButton')?.remove();doc.querySelector('script[src]')?.remove();doc.querySelector('dialog').removeAttribute('open');for(let id of ['intro','tools','board','art','dlg','toast'])doc.querySelector('#'+id).innerHTML='';doc.querySelector('#toast').hidden=true;let script=doc.querySelector('script');script.textContent=script.textContent.replace(/const initial=.*\n/,()=>'const initial='+JSON.stringify(data).replaceAll('<','\\u003c')+'\n').replace(/const key='[^']*'/,"const key='learn-"+Date.now()+"'");download('<!doctype html>'+doc.outerHTML,'Lerncourt.html','text/html')}
 function validPlan(x){
