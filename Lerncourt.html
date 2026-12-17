@@ -211,6 +211,14 @@ body:has(dialog[open]){overflow:hidden}
 #form:has(.focus-bar) .feedback{margin-top:0}
 #form:has(.focus-bar) .notify-choice{cursor:pointer}
 #form:has(.focus-bar) #notifyHint{margin-top:0}
+.documents small,.documents button,.doc-status{overflow-wrap:anywhere;min-width:0}
+.documents .upload-picker{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;background:#007966;color:white;min-height:44px}
+.upload-picker input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-picker:focus-within{outline:2px solid #16384a}
+.doc-list>div{display:flex;gap:10px;justify-content:space-between;border-top:1px solid #d6e3df}
+.doc-list button{min-height:44px}
+.doc-download{text-align:left;color:#006554}
+.doc-list .warning{flex:none}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
 <main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="jumps" role="group" aria-label="Schnellnavigation"></div><div id="board"></div></main>
@@ -576,7 +584,7 @@ function topicProgress(a,list){
 function reference(a){
  if(!a)return ''
  const lines=[['Stoff',a.syllabus],['Lernziele',a.goals],['Materialien',a.materials],['Notizen',a.notes]].filter(([,v])=>v)
- return lines.length?`<details class="reference"><summary>${esc(a.n)} · Stoff und Material</summary>${lines.map(([name,v])=>`<div><b>${name}</b><br>${esc(v)}</div>`).join('')}</details>`:''
+ return (window.documentPanel?.(a.id)||'')+(lines.length?`<details class="reference"><summary>${esc(a.n)} · Stoff und Material</summary>${lines.map(([name,v])=>`<div><b>${name}</b><br>${esc(v)}</div>`).join('')}</details>`:'')
 }
 function studyBadge(t){
  const text=[t.topic,stepCount(t),t.confidence].filter(Boolean).join(' · ')
@@ -676,14 +684,14 @@ window.openRelated=(blockId,index)=>{
  $('form').requestSubmit()
  nextAction=null
 }
-modal(a?'Prüfungsdetails':'Neue Prüfung',field('Titel','name',a?.n)+`<div class="row">${field('Fach','subject',a?.s||subject,'text','required list="subjects"')}<datalist id="subjects">${[...new Set(data.ex.map(a=>a.s))].map(s=>'<option>'+esc(s)+'</option>').join('')}</datalist>${field('Termin','dt',a?.d,'date',a?.performance?'':'required')}</div>${courseFields(a)}${notes(a?.notes)}<div id="topicReport">${a?topicProgress(a,t):''}</div>
+modal(a?'Prüfungsdetails':'Neue Prüfung',field('Titel','name',a?.n)+`<div class="row">${field('Fach','subject',a?.s||subject,'text','required list="subjects"')}<datalist id="subjects">${[...new Set(data.ex.map(a=>a.s))].map(s=>'<option>'+esc(s)+'</option>').join('')}</datalist>${field('Termin','dt',a?.d,'date',a?.performance?'':'required')}</div>${a?window.documentPanel?.(a.id,true)||'':''}${courseFields(a)}${notes(a?.notes)}<div id="topicReport">${a?topicProgress(a,t):''}</div>
 ${a?`<div class="row"><b>Lernblöcke · ${done(t)}/${t.length}</b>${btn(ic('plus')+' Block','openRelated(null)','push')}</div><div class="list">${t.map(x=>btn('<small>'+when(x.d)+' · '+x.m+' min</small>'+esc(x.n)+(x.done?' ✓':''),'openRelated('+x.id+')','sub')).join('')}</div>`:''}
 <div class="row exam-actions">${a?btn('Löschen','removeItem('+id+',true)','warning')+btn('Im Board','dlg.close();subject="";go(0);filter='+id+';render()'):''}${submit()}</div>`,()=>{
 let d=val('dt')||null,obj={id:id||Date.now(),n:val('name'),s:val('subject'),d,notes:val('notes'),syllabus:val('syllabusText'),goals:val('goals'),materials:val('materials'),format:val('format'),grade:val('grade'),result:val('result'),level:val('level')};if(!obj.s||!obj.n||(!d&&!a?.performance)||(d&&d<=data.start))return error('Titel, Fach und Termin nach Planstart angeben.')
 let moved=d?t.filter(x=>x.e===id&&x.d>=d):[];if(moved.length&&!schedule([...on(add(d,-1)),...moved.map(x=>({...x,d:add(d,-1),period:"auto",at:null}))]))return error('Verschiebe zuerst die Blöcke ab dem neuen Termin. Am Vortag fehlt die Zeit.');if(moved.length&&!confirm(moved.length+' Blöcke auf den Vortag verschieben?'))return
 edit(()=>{moved.forEach(x=>{x.d=add(d,-1);x.period="auto";x.at=null});if(a)Object.assign(a,obj);else data.ex.push(obj);subject=''});if(nextAction)nextAction();else if(!a)examUI(obj.id)
 })
-$('form').addEventListener('input',()=>{dirty=true})
+$('form').addEventListener('input',ev=>{if(ev.target.type!=='file')dirty=true})
 if(a)$('syllabusText').oninput=()=>$('topicReport').innerHTML=topicProgress({...a,syllabus:val('syllabusText')},t)
 }
 function planning(){modal('Tag freihalten',`<p>Verteile offene Blöcke eines Tages auf andere Tage vor der jeweiligen Prüfung. Bereits erledigte Blöcke bleiben stehen.</p>${field('Datum','dt',data.tasks.find(t=>!t.done&&t.d>=week)?.d||week,'date','required onchange="distribution()"')}${field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required oninput="distribution()"')}<div id="suggest"></div>${submit('Plan übernehmen')}`,()=>{if(!moves.length)return error('Keine passenden Blöcke zum Verschieben.');edit(()=>{data.limit=+val('lim');moves.forEach(([t,d])=>{t.d=d;t.period="auto";t.at=null})},moves.length+' Blöcke neu verteilt')})
@@ -692,7 +700,7 @@ window.distribution=()=>{let dt=val('dt'),limit=+val('lim'),load={},a=on(dt).fil
 $('suggest').innerHTML=a.map(t=>{let opts=[];for(let i=1;i<=21;i++)for(let d of [add(dt,i),add(dt,-i)])if(d>=data.start&&d>=today&&date(d).getDay()!==2&&d<deadline(exam(t.e))&&!['2026-12-24','2026-12-25','2026-12-26','2026-12-31','2027-01-01'].includes(d)&&(isPractice(t)?sum(on(d).filter(isPractice))+sum(moves.filter(x=>x[1]===d&&isPractice(x[0])).map(x=>x[0]))+t.m<=40:(load[d]||0)+t.m<=limit&&school(on(d)).length+moves.filter(x=>x[1]===d&&!isPractice(x[0])).length<2)&&schedule([...on(d),...moves.filter(x=>x[1]===d).map(x=>({...x[0],d,period:"auto",at:null})),{...t,d,period:"auto",at:null}]))opts.push([d,i*10+(load[d]||0)/5+(data.ex.some(x=>x.d===d)?15:0)+(forEx(t.e).some(z=>z.d===d)?18:0)])
 let d=opts.sort((a,b)=>a[1]-b[1])[0]?.[0];if(d){if(!isPractice(t))load[d]=(load[d]||0)+t.m;moves.push([t,d])}return '<p>'+esc(t.n)+' · <b>'+(d?when(d):'Kein Platz, bleibt stehen')+'</b></p>'}).join('')||'Keine offenen Blöcke.'}
 distribution()}
-function config(){modal('Einstellungen',field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required')+submit()+'<div class="muted">Projekt Gaming ist montags von 16.40 bis 18.15 Uhr eingetragen. Dienstage bleiben bei der automatischen Verteilung frei. Unterricht und Basketball gemäss Kalender bis 19. Februar. Lernstart frühestens 45 Minuten nach der Schule. Vor Basketball bleiben 40 Minuten frei, danach eine Stunde. Um 23 Uhr ist Schlafenszeit. Montags bleibt der Nachmittag vor Projekt Gaming für das Lernen reserviert. Lern- und Klavierblöcke haben keine festen Uhrzeiten. Das Tagesbudget berücksichtigt die Puffer und 10 Minuten Pause zwischen Blöcken. Beim Kalenderexport erscheinen offene Blöcke als Tagesaufgaben ohne Uhrzeit, mit Dauer in der Beschreibung. Das Tagesziel gilt für die Prüfungsvorbereitung; Klavier kommt mit je 20 Minuten IU und EnZ hinzu. In den Weihnachtsferien an verfügbaren Lerntagen, danach mittwochs, freitags und sonntags bis 19. Februar. Die Kalender sind Momentaufnahmen vom 15. Dezember.</div><h3>Dein Plan</h3><div>Start am 21. Dezember 2026 · '+data.ex.length+' Termine · '+duration(sum(data.tasks))+'</div><div class="muted">Online teilen alle angemeldeten Geräte denselben Plan. Eine JSON-Sicherung enthält auch deine Notizen. Die Offline-App enthält den aktuellen Plan.</div>'+btn('Lernzeiten exportieren (.ics)','ics()')+btn('Offline-App herunterladen','offline()')+btn('Plan als JSON sichern','download(JSON.stringify(data),"Lernplan.json","application/json")')+'<label>Sicherung laden<input type="file" accept=".json" onchange="restore(this)"></label>',()=>edit(()=>data.limit=+val('lim')))}
+function config(){modal('Einstellungen',field('Tagesziel Lernen in Minuten','lim',data.limit,'number','min=5 max=480 required')+submit()+'<div class="muted">Projekt Gaming ist montags von 16.40 bis 18.15 Uhr eingetragen. Dienstage bleiben bei der automatischen Verteilung frei. Unterricht und Basketball gemäss Kalender bis 19. Februar. Lernstart frühestens 45 Minuten nach der Schule. Vor Basketball bleiben 40 Minuten frei, danach eine Stunde. Um 23 Uhr ist Schlafenszeit. Montags bleibt der Nachmittag vor Projekt Gaming für das Lernen reserviert. Lern- und Klavierblöcke haben keine festen Uhrzeiten. Das Tagesbudget berücksichtigt die Puffer und 10 Minuten Pause zwischen Blöcken. Beim Kalenderexport erscheinen offene Blöcke als Tagesaufgaben ohne Uhrzeit, mit Dauer in der Beschreibung. Das Tagesziel gilt für die Prüfungsvorbereitung; Klavier kommt mit je 20 Minuten IU und EnZ hinzu. In den Weihnachtsferien an verfügbaren Lerntagen, danach mittwochs, freitags und sonntags bis 19. Februar. Die Kalender sind Momentaufnahmen vom 15. Dezember.</div><h3>Dein Plan</h3><div>Start am 21. Dezember 2026 · '+data.ex.length+' Termine · '+duration(sum(data.tasks))+'</div><div class="muted">Online teilen alle angemeldeten Geräte denselben Plan. Eine JSON-Sicherung enthält auch deine Notizen. Die Offline-App enthält den aktuellen Plan.</div>'+(window.documentPanel?.(null,true)||'')+btn('Lernzeiten exportieren (.ics)','ics()')+btn('Offline-App herunterladen','offline()')+btn('Plan als JSON sichern','download(JSON.stringify(data),"Lernplan.json","application/json")')+'<label>Sicherung laden<input type="file" accept=".json" onchange="restore(this)"></label>',()=>edit(()=>data.limit=+val('lim')))}
 function download(s,n,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function offline(){let doc=document.documentElement.cloneNode(true);doc.querySelector('#gate')?.remove();doc.querySelector('#syncButton')?.remove();doc.querySelector('script[src]')?.remove();doc.querySelector('dialog').removeAttribute('open');for(let id of ['intro','tools','jumps','board','art','dlg','toast'])doc.querySelector('#'+id).innerHTML='';doc.querySelector('#toast').hidden=true;let script=doc.querySelector('script');script.textContent=script.textContent.replace(/const initial=.*\n/,()=>'const initial='+JSON.stringify(data).replaceAll('<','\\u003c')+'\n').replace(/const key='[^']*'/,"const key='learn-"+Date.now()+"'");download('<!doctype html>'+doc.outerHTML,'Lerncourt.html','text/html')}
 function validPlan(x){
@@ -790,6 +798,6 @@ tick()
 }
 if(upgradePlan(data)&&hasLocalPlan)try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}
 setInterval(tick,500);tick();render()
-</script><script src="./sync.js?v=3"></script></html>
+</script><script src="./sync.js?v=4"></script></html>
 
 

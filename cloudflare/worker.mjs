@@ -1,3 +1,4 @@
+import {documents} from './documents.mjs'
 async function deviceToken(env){
   const bytes=new TextEncoder().encode(env.PLAN_KEY+'|lerncourt-device|'+env.PLAN_PASSWORD)
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')
@@ -9,12 +10,13 @@ export default {
     const headers = {
       'Access-Control-Allow-Origin':env.APP_ORIGIN,
       'Access-Control-Allow-Headers':'Authorization, Content-Type',
-      'Access-Control-Allow-Methods':'GET, PUT, POST, OPTIONS',
+      'Access-Control-Allow-Methods':'GET, PUT, POST, DELETE, OPTIONS',
       'Cache-Control':'no-store'
     }
     const reply = (status,body=null) => Response.json(body,{status,headers})
     const path=new URL(request.url).pathname
-    if (!['/plan','/login'].includes(path)) return reply(404)
+    const files=/^\/documents(?:\/[a-f0-9-]{36})?$/.test(path)
+    if (!files&&!['/plan','/login'].includes(path)) return reply(404)
     if (request.method === 'OPTIONS') return new Response(null,{status:204,headers})
     if (!env.PLAN_KEY || !env.PLAN_PASSWORD) return reply(503)
     if (path==='/login'){
@@ -27,6 +29,7 @@ export default {
       return reply(200,{token:await deviceToken(env)})
     }
     if(request.headers.get('Authorization')!=='Bearer '+await deviceToken(env))return reply(401)
+    if(files)return documents(request,env.DB,headers,reply)
     if (request.method === 'GET') {
       const row=await env.DB.prepare('SELECT version, payload FROM plan WHERE id=1').first()
       return reply(200,row ? {version:row.version,plan:JSON.parse(row.payload)} : {version:0})

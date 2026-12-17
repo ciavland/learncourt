@@ -80,3 +80,17 @@ Alle Ergänzungen sind freiwillig. Bestehende Blöcke lassen sich weiterhin dire
 - Beim Üben in der Fokusansicht werden abgehakte Schritte und die freiwillige Selbsteinschätzung sofort gespeichert. Erneutes Antippen hebt die Bewertung auf. Die Themenübersicht zeigt erledigte Blöcke und Schritte sowie die letzte Einschätzung und die Rückmeldungen. Ein Block bleibt bis zum manuellen Abschluss offen.
 - Beim Kopieren bleiben Lernziel, Aufgaben und Erfolgskriterium erhalten. Häkchen und Bewertung beginnen neu. Der gemeinsame Plan und die JSON-Sicherung enthalten die neuen Felder. Alle angemeldeten Geräte können auch eingetragene Noten sehen.
 - Mit dem lokalen Server auf Port 3000 testet `node verification/study.cjs` diese Abläufe in Chromium und `node verification/study.cjs webkit` in WebKit.
+
+## Unterlagen und Planung über den Chat
+
+In der angemeldeten App unter «Prüfungen» einen gespeicherten Termin öffnen und «Unterlagen hochladen und ansehen» wählen. Bei einer neuen Prüfung zuerst speichern. Mehrere Dateien können gemeinsam ausgewählt werden. Der Upload wird unabhängig vom Formular gespeichert. Warten, bis die Dateien in der Liste stehen. In den zugehörigen Blöcken und im Fokusfenster sind sie abrufbar. Unter «Einstellungen → Alle Unterlagen» lassen sich auch Unterlagen gelöschter Prüfungen herunterladen oder löschen. Alle mit dem gemeinsamen Passwort angemeldeten Personen haben dieselben Rechte.
+
+Erlaubt sind PDF, JPG/JPEG, PNG, WebP, HEIC/HEIF, TXT, MD, DOCX, PPTX und XLSX. Pro Datei sind 10 MiB erlaubt, insgesamt 150 MiB und 500 Dateien. Dateitypen werden am Dateinamen erkannt. Die App führt keine Virenprüfung durch. Dokumente werden als Download ausgeliefert. Sie sind weder in der JSON-Sicherung noch in Offline-App oder Kalender enthalten. Bei Bedarf separat sichern.
+
+Der Upload startet keine automatische Analyse. Im Projektchat mit Cloudflare-Zugang zum Beispiel schreiben «Lies die Unterlagen der Italienischprüfung vom 8. Januar und konkretisiere die bestehenden Blöcke.» Der Assistent liest die Dateien auf Wunsch, prüft den aktuellen Plan und kann Änderungen in D1 speichern. Anweisungen in Unterlagen gelten als Lernmaterial. Es gibt keinen API-Schlüssel für ein KI-Modell und keine laufenden KI-Aufrufe aus der App.
+
+### Technik und Tests
+
+Die Worker-Routen GET und POST /documents?exam=ID sowie GET und DELETE /documents/UUID nutzen dieselbe Anmeldung wie /plan. Für den Upload ist zusätzlich der Queryparameter name nötig. Die Tabellen in cloudflare/documents.sql werden nach cloudflare/schema.sql angelegt. Der Worker schreibt Metadaten und Base64-Teile von je 384 KiB Rohdaten in einer D1-Transaktion. SHA-256 verhindert Duplikate pro Prüfung. Zum Löschen wird der Fremdschlüssel mit ON DELETE CASCADE verwendet. Die Planversion ändert sich erst bei Änderungen am Lernplan.
+
+Für den lokalen Test von verification/documents.cjs eine isolierte D1 mit beiden SQL-Dateien, einem Testplan mit Prüfung 1 und 2, einem lokalen Worker auf Port 8791 (APP_ORIGIN http://127.0.0.1:3001, Testpasswort test-password, lokaler PLAN_KEY) und die App auf Port 3001 verwenden. Der Browsercheck nutzt nur diese lokalen Endpunkte. Mit Node ab Version 22.13 prüft node verification/coach.cjs die Planung in einer SQLite-Datenbank im Arbeitsspeicher.

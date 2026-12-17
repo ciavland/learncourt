@@ -175,3 +175,86 @@ window.addEventListener('focus',syncWhenReady)
 window.addEventListener('storage',event=>{if(event.key===syncKey&&!event.newValue){connection=null;loginDialog()}})
 setInterval(syncWhenReady,30000)
 syncWhenReady()
+
+// Uploads live outside the plan. Only request metadata when a panel is opened.
+window.documentPanel=(examId,edit=false)=>{
+ if(!connection)return ''
+ const input=edit&&examId?`<label class="btn upload-picker">+ Dateien auswählen<input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,.txt,.md,.docx,.pptx,.xlsx" onchange="uploadDocuments(this)"></label>
+ <small>PDF, Bilder, Text oder Office · je 10 MB. Der Upload wird sofort gespeichert. Die KI liest die Dateien erst auf Anfrage im Chat.</small>`:''
+ return `<details class="setup documents" data-exam="${examId||''}" data-edit="${edit}" ontoggle="if(this.open)loadDocuments(this)">
+ <summary>${examId?'Unterlagen'+(edit?' hochladen und ansehen':' ansehen'):'Alle Unterlagen'}</summary>
+ <div class="study-box">${input}<div class="doc-status muted" role="status"></div><div class="doc-list"></div></div></details>`
+}
+async function documentRequest(path,method='GET',body){
+ if(!connection)throw Error('Bitte neu anmelden.')
+ const response=await fetch(new URL('/documents'+path,endpoint),{method,body,headers:{Authorization:'Bearer '+connection.token},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(90000)})
+ if(!response.ok)throw Error(({400:'Dateityp oder Name nicht unterstützt.',401:'Bitte neu anmelden.',404:'Datei nicht mehr vorhanden.',409:'Bitte zuerst die Prüfung speichern und synchronisieren.',413:'Die Datei muss zwischen 1 Byte und 10 MB gross sein.',507:'Speicher voll. Lösche alte Unterlagen.'})[response.status]||'Verbindung fehlgeschlagen.')
+ return response
+}
+function docStatus(panel,message){
+ panel.querySelector('.doc-status').textContent=message
+}
+async function loadDocuments(panel,info=''){
+ if(panel.dataset.busy)return
+ const id=panel.dataset.exam
+ const list=panel.querySelector('.doc-list')
+ docStatus(panel,'Unterlagen werden geladen …')
+ try{
+  const {documents}=await (await documentRequest(id?'?exam='+id:'')).json()
+  if(!panel.isConnected||panel.dataset.busy)return
+  list.replaceChildren()
+  docStatus(panel,info||(documents.length?'':'Noch keine Unterlagen.'))
+  for(const file of documents){
+   const row=document.createElement('div')
+   const button=document.createElement('button')
+   button.type='button'
+   button.className='doc-download'
+   const a=exam(file.exam_id)
+   const label=id?'':(a?a.n+(a.d?' · '+fmt(a.d):''):'Ohne Prüfung')+' · '
+   button.textContent=label+file.name+' ↓ ('+Math.ceil(file.size/1024)+' KB)'
+   button.onclick=async()=>{
+    button.disabled=true
+    try{
+     const response=await documentRequest('/'+file.id)
+     download(await response.blob(),file.name,'application/octet-stream')
+    }catch(e){docStatus(panel,e.message)}
+    finally{button.disabled=false}
+   }
+   row.append(button)
+   if(panel.dataset.edit==='true'){
+    const remove=document.createElement('button')
+    remove.type='button'
+    remove.className='warning'
+    remove.textContent='Löschen'
+    remove.onclick=async()=>{
+     if(!confirm('«'+file.name+'» für alle Geräte endgültig löschen?'))return
+     remove.disabled=true
+     try{await documentRequest('/'+file.id,'DELETE');await loadDocuments(panel,'Datei gelöscht.')}
+     catch(e){docStatus(panel,e.message);remove.disabled=false}
+    }
+    row.append(remove)
+   }
+   list.append(row)
+  }
+ }catch(e){docStatus(panel,e.message)}
+}
+async function uploadDocuments(input){
+ const panel=input.closest('details'),files=Array.from(input.files)
+ if(!files.length||panel.dataset.busy)return
+ input.disabled=true
+ panel.dataset.busy='1'
+ const messages=[]
+ for(const file of files){
+  try{
+   docStatus(panel,'Lade '+file.name+' …')
+   if(!file.size||file.size>10485760)throw Error('Leere Datei oder grösser als 10 MB.')
+   const query=new URLSearchParams({exam:panel.dataset.exam,name:file.name})
+   const response=await documentRequest('?'+query,'POST',file)
+   messages.push(file.name+(response.status===201?' gespeichert.':' bereits vorhanden.'))
+  }catch(e){messages.push(file.name+' · '+e.message)}
+ }
+ input.value=''
+ input.disabled=false
+ delete panel.dataset.busy
+ await loadDocuments(panel,messages.join(' '))
+}

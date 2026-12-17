@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS documents (
+  id TEXT PRIMARY KEY NOT NULL,
+  exam_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  size INTEGER NOT NULL CHECK(size BETWEEN 1 AND 10485760),
+  sha256 TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  UNIQUE(exam_id,sha256)
+);
+CREATE TABLE IF NOT EXISTS document_parts (
+  document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  part INTEGER NOT NULL,
+  content TEXT NOT NULL,
+  PRIMARY KEY(document_id,part)
+) WITHOUT ROWID;
