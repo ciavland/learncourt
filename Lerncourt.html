@@ -185,10 +185,20 @@ body:has(dialog[open]){overflow:hidden}
 .topic-row .track,.topic-row button{margin-top:6px}
 .topic-row .muted{margin-top:4px}
 .level{display:inline-block;margin-left:5px}
-.step-line{display:flex;gap:6px;align-items:center;margin:7px 0}
-.step-line input[type=checkbox]{width:23px;height:23px;min-height:0;margin:0;flex:none;accent-color:#007966}
-.step-line button,.notify-choice input{flex:none}
-.step-line input:checked+input{text-decoration:line-through;color:#58736b}
+#steps,.focus-steps{counter-reset:step;min-width:0}
+.step-line{counter-increment:step;background:white;border:1px solid #d3e1e0;border-radius:12px;margin:9px 0;padding:0 12px 12px;min-width:0}
+.step-head,.step-check{display:flex;align-items:center;gap:8px}
+.step-check{cursor:pointer;min-height:44px;color:#476576;font-size:13px}
+.step-check span:before{content:"Schritt " counter(step)}
+.step-check input[type=checkbox]{width:21px;height:21px;min-height:0;margin:0;flex:none;accent-color:#007966}
+.step-edit,.step-delete{font-size:14px;color:#006554;min-height:44px;font-weight:600;padding:0 4px}
+.step-delete{color:#a12e28;margin-top:4px}
+.step-copy{font-size:16px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.step-copy .duration{display:inline-block;border-radius:6px;background:#e0f5ed;color:#006554;font-weight:700;font-size:13px;padding:2px 7px;margin:0 7px 3px 0}
+.step-line:has(:checked){background:#eef8f4;border-color:#a2d6c4}
+.step-line:has(:checked) .step-copy{color:#4b6861}
+.step-line textarea{line-height:1.5;font-size:16px}
+.step-line [hidden]{display:none}
 #syllabus:empty,#topicReport:empty{display:none}
 .setup>summary{padding:12px;background:#edf5f4;color:#006554;border-radius:9px;cursor:pointer;font-size:14px;font-weight:600}
 .setup[open]>summary{margin-bottom:6px}
@@ -196,11 +206,7 @@ body:has(dialog[open]){overflow:hidden}
 .level-buttons button{min-height:44px;padding:4px 1px;font-size:13px;border:1px solid #ccd9da;border-radius:9px;background:white;color:#193d48}
 .level-buttons button[aria-pressed=true]{background:#007966;color:white;border-color:#007966}
 .focus-extra summary{cursor:pointer;font-size:14px;color:#006554;padding:8px 0}
-.study-box .notify-choice{min-height:42px;font-weight:500}
-.study-box .notify-choice:has(:checked){color:#006b55;text-decoration:line-through}
-.study-box .notify-choice input{flex:none;width:21px;height:21px}
-
-@media(max-width:600px){.study-box{padding:10px}.step-line input[type=text]{padding-inline:7px}}
+@media(max-width:600px){.study-box{padding:10px}.step-line{padding-inline:10px}}
 .focus-bar,.durations{display:flex;align-items:center;gap:8px}
 .focus-bar .timer{font-size:clamp(30px,9vw,48px);line-height:1.15}
 .focus-bar .primary,.durations button{flex:1}
@@ -209,7 +215,7 @@ body:has(dialog[open]){overflow:hidden}
 #form:has(.focus-bar){gap:10px}
 #form:has(.focus-bar) .study-box{gap:8px}
 #form:has(.focus-bar) .feedback{margin-top:0}
-#form:has(.focus-bar) .notify-choice{cursor:pointer}
+
 #form:has(.focus-bar) #notifyHint{margin-top:0}
 .documents small,.documents button,.doc-status{overflow-wrap:anywhere;min-width:0}
 .documents .upload-picker{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;background:#007966;color:white;min-height:44px}
@@ -590,34 +596,65 @@ function studyBadge(t){
  const text=[t.topic,stepCount(t),t.confidence].filter(Boolean).join(' · ')
  return text?'<div class="study-badge">'+esc(text)+'</div>':''
 }
-function stepRow(step={}){
- return `<div class="step-line"><input type="checkbox" aria-label="Schritt erledigt" ${step.done?'checked':''}><input type="text" aria-label="Teilschritt" value="${esc(step.text)}" placeholder="Was ist zu tun?">${btn(ic('close'),'this.closest(".step-line").remove()','icon','Schritt entfernen')}</div>`
+function stepCopy(text){
+ const match=/^(\d+\s*Min\.?)\s*·\s*/i.exec(text)
+ return match?'<span class="duration">'+esc(match[1])+'</span>'+esc(text.slice(match[0].length)):esc(text)
+}
+function stepRow(step={},focusIndex=null){
+ const inFocus=focusIndex!==null
+ const change=inFocus?'focusChange('+focusIndex+',this.checked)':'updateStepCount()'
+ return `<div class="step-line"><div class="step-head">
+ <label class="step-check"><input type="checkbox" ${step.done?'checked':''} aria-label="Schritt erledigt" onchange="${change}"><span></span></label>
+ ${inFocus?'':btn('Bearbeiten','toggleStep(this)','step-edit')}</div>
+ <div class="step-copy">${stepCopy(step.text||'')}</div>
+ ${inFocus?'':`<div class="step-editor" hidden><textarea rows="3" aria-label="Teilschritt" placeholder="Was ist zu tun?" oninput="fitStep(this)">${esc(step.text)}</textarea>
+ ${btn('Schritt entfernen','this.closest(".step-line").remove();updateStepCount()','step-delete')}</div>`}</div>`
+}
+function updateStepCount(){
+ const list=$('steps')
+ const n=list.children.length
+ $('taskSetup').querySelector('summary').textContent='Lernauftrag und Checkliste'+(n?' · '+list.querySelectorAll('input:checked').length+'/'+n+' Schritte':'')
+}
+function fitStep(field){
+ field.style.height='auto'
+ field.style.height=(field.scrollHeight+2)+'px'
+}
+function toggleStep(button){
+ const row=button.closest('.step-line'),editor=row.querySelector('.step-editor'),copy=row.querySelector('.step-copy'),field=editor.querySelector('textarea')
+ const editing=editor.hidden
+ editor.hidden=!editing
+ copy.hidden=editing
+ button.textContent=editing?'Fertig':'Bearbeiten'
+ if(editing){fitStep(field);field.focus()}
+ else if(!field.value.trim()){row.remove();updateStepCount()}
+ else copy.innerHTML=stepCopy(field.value.trim())
 }
 function addStep(){
  $('steps').insertAdjacentHTML('beforeend',stepRow())
- $('steps').lastElementChild.querySelector('input[type=text]').focus()
+ updateStepCount()
+ toggleStep($('steps').lastElementChild.querySelector('.step-edit'))
 }
 function blockFields(t){
  return `<details class="setup" id="taskSetup" ${t?.topic&&!t.id?'open':''}><summary>Lernauftrag und Checkliste${t?.steps?.length?' · '+stepCount(t):''}</summary><section class="study-box">
  <label>Thema<input id="topic" list="suggestedTopics" value="${esc(t?.topic)}" placeholder="Thema wählen oder eingeben"></label>
  <datalist id="suggestedTopics"></datalist>
  ${area('Lernziel für diesen Block','goal',t?.goal,'Das möchte ich am Ende können')}
- <div><b>Checkliste</b><div id="steps">${(t?.steps||[]).map(stepRow).join('')}</div>${btn('+ Schritt hinzufügen','addStep()','btn')}</div>
+ <div><b>Checkliste</b><div id="steps">${(t?.steps||[]).map(s=>stepRow(s)).join('')}</div>${btn('+ Schritt hinzufügen','addStep()','btn')}</div>
  ${area('Erfolgskriterium','criterion',t?.criterion,'Woran erkennst du, dass du dein Ziel erreicht hast?')}
  ${confidenceField('confidence',t?.confidence)}
  ${area('Rückmeldung','feedback',t?.feedback,'Was lief gut? Was möchtest du wiederholen?')}</section></details>`
 }
 function readStudy(t){
- const steps=[...$('steps').children].map(row=>({text:row.querySelector('input[type=text]').value.trim(),done:row.querySelector('input[type=checkbox]').checked})).filter(s=>s.text)
+ const steps=[...$('steps').children].map(row=>({text:row.querySelector('textarea').value.trim(),done:row.querySelector('input[type=checkbox]').checked})).filter(s=>s.text)
  const confidence=val('confidence')
  return {topic:val('topic'),goal:val('goal'),criterion:val('criterion'),feedback:val('feedback'),steps,confidence,ratedAt:confidence?(confidence===t?.confidence?t.ratedAt||Date.now():Date.now()):0}
 }
 function focusStudy(t){
  if(!t)return ''
- const rows=(t.steps||[]).map((s,i)=>`<label class="notify-choice"><input type="checkbox" ${s.done?'checked':''} onchange="focusChange(${i},this.checked)">${esc(s.text)}</label>`).join('')
+ const rows=(t.steps||[]).map((s,i)=>stepRow(s,i)).join('')
  return `${reference(courseFor(t.e))}<section class="study-box">${t.topic?'<b>'+esc(t.topic)+'</b>':''}
  ${t.goal?'<div class="feedback"><b>Lernziel</b><br>'+esc(t.goal)+'</div>':''}
- ${rows?'<div><b id="stepCount">'+stepCount(t)+'</b>'+rows+'</div>':''}
+ ${rows?'<div class="focus-steps"><b id="stepCount">'+stepCount(t)+'</b>'+rows+'</div>':''}
  ${t.criterion?'<div class="feedback"><b>Erfolgskriterium</b><br>'+esc(t.criterion)+'</div>':''}
  <div role="group" aria-label="Selbsteinschätzung">Wie sicher fühlst du dich?
  <div class="level-buttons">${confidenceLabels.map((label,i)=>`<button type="button" aria-pressed="${t.confidence===label}" onclick="rateBlock(${i})">${label}</button>`).join('')}</div></div>
