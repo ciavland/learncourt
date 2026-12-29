@@ -180,6 +180,9 @@ body:has(dialog[open]){overflow:hidden}
 .reference div,.feedback{white-space:pre-wrap;margin-top:7px}
 .reference div,.feedback,.topic-row,.notify-choice{overflow-wrap:anywhere}
 .study-badge,.level{background:#e1f3ec;color:#126352;border-radius:7px;padding:4px 7px;font-size:12px}
+.prep{display:block;width:fit-content;padding:5px 9px;margin:8px 0 12px;border-radius:7px;font-size:13px;font-weight:600;background:#edf1f5;color:#425468}
+.prep.ready{background:#dcf6eb;color:#086548}
+.prep.pending{background:#fff0d5;color:#814508}
 .study-badge{margin-bottom:8px;width:fit-content;max-width:100%}
 .topic-row{border-top:1px solid #d6e3df;padding-top:10px}
 .topic-row .track,.topic-row button{margin-top:6px}
@@ -508,6 +511,19 @@ function jumpToColumn(index){
  const col=$('board').children[index]
  if(col)col.scrollIntoView({block:'start'})
 }
+function preparation(a,blocks,uploads){
+ const prepared=blocks.filter(t=>a.preparedBlockIds?.includes(t.id)).length
+ if(prepared&&prepared===blocks.length)return ['ready','✓ Nach Stoff geplant']
+ if(prepared)return ['pending',prepared+' von '+blocks.length+' Blöcken nach Stoff geplant']
+ if(uploads||[a.syllabus,a.goals,a.materials].some(v=>v?.trim()))return ['pending','Stoff vorhanden · Planung offen']
+ if(uploads===null)return ['','Unterlagen werden geprüft …']
+ if(uploads===undefined&&window.documentPanel)return ['','Planung offen · Uploads unbekannt']
+ return ['','Stoff fehlt']
+}
+function prepBadge(a,blocks){
+ const [state,label]=preparation(a,blocks,window.hasUploads?.(a.id))
+ return '<span class="prep '+state+'" data-prep="'+a.id+'">'+label+'</span>'
+}
 function go(v){if(v===0)week=base();view=v;filter=0;expanded={};render()}
 function render(){
 data.ex.sort(byDate);data.tasks.sort(byDate)
@@ -523,7 +539,8 @@ let b=$('board');b.className=view===1?'week':'grid'
 if(!view)b.innerHTML=['Diese Woche','Nächste Woche','Später','Erledigt'].map((s,k)=>{let a=boardCards(arr.filter(t=>bucket(t)===k),k),d=add(week,k*7);return `<section class="col" ${zone(k)}><div class="row colhead">${ic(['cal','cal','stack','circle'][k],19,['#008a77','#397ac8','#8463c6','#399668'][k])}<h3>${s}</h3><span class="count">${a.length}</span>${k<3?btn(ic('plus'),"block(null,null,'"+d+"')",'push','Lernblock hinzufügen'):''}</div><div class="muted" style="margin:-7px 5px 14px">${k<2?fmt(d)+' – '+fmt(add(d,6)):k===2?'Ab '+fmt(d):'Abgeschlossen'} · ${duration(sum(a))}</div>${a.length?a.slice(0,expanded[k]?undefined:6).map(card).join(''):`<div class="empty">${k===3?medal:ic('cal',34,'#8297a5')}<h3>${k===3?'Dein erster Erfolg wartet':'Noch nichts geplant'}</h3><p class="muted">${k===3?'Hake einen Block ab oder ziehe ihn hierher.':'Ziehe einen Lernblock hierher.'}</p></div>`}${a.length>6?btn(expanded[k]?'Weniger anzeigen':(a.length-6)+' weitere anzeigen','expanded['+k+']=!expanded['+k+'];render()','more'):''}</section>`}).join('')
 if(view===1)$('tools').insertAdjacentHTML('beforeend','<div class="muted" style="width:100%">Gesamt ohne Pausen. Beim Verschieben zählen Pausen und Puffer mit.</div>')
 if(view===1)b.innerHTML=Array.from({length:7},(_,i)=>{let d=add(week,i),a=arr.filter(t=>t.d===d);return `<section class="col" ${zone(d)}><div class="day"><div class="row"><b>${when(d)}</b>${btn(ic('plus'),"block(null,null,'"+d+"')",'push','Hinzufügen')}</div>${daySummary(d)}</div>${data.ex.filter(e=>e.d===d).map(e=>btn(esc(e.n),'examUI('+e.id+')','due')).join('')}${weekTimeline(d,a)}</section>`}).join('')
-if(view===2)b.innerHTML=data.ex.filter(a=>!subject||a.s===subject).map(a=>{let t=forEx(a.id);return `<article class="exam" tabindex=0 onkeydown="if(event.key==='Enter')examUI(${a.id})" onclick="examUI(${a.id})"><div class="row wrap">${tag(a.s)}<small class="push">${a.d?when(a.d):'Datum offen'}</small></div><h3>${esc(a.n)}</h3>${a.level||a.result?'<div class="study-badge">'+esc([a.level,a.result?'Note '+a.result:''].filter(Boolean).join(' · '))+'</div>':''}${track(t)}<small>${done(t)} / ${t.length} Blöcke · ${duration(sum(t))}</small></article>`}).join('')||'Noch keine Termine.'
+if(view===2)b.innerHTML=data.ex.filter(a=>!subject||a.s===subject).map(a=>{let t=forEx(a.id);return `<article class="exam" tabindex=0 onkeydown="if(event.key==='Enter')examUI(${a.id})" onclick="examUI(${a.id})"><div class="row wrap">${tag(a.s)}<small class="push">${a.d?when(a.d):'Datum offen'}</small></div><h3>${esc(a.n)}</h3>${prepBadge(a,t)}${a.level||a.result?'<div class="study-badge">'+esc([a.level,a.result?'Note '+a.result:''].filter(Boolean).join(' · '))+'</div>':''}${track(t)}<small>${done(t)} / ${t.length} Blöcke · ${duration(sum(t))}</small></article>`}).join('')||'Noch keine Termine.'
+if(view===2)window.checkUploads?.()
 if(data.examPending?.length)$('tools').insertAdjacentHTML('beforeend','<div class="note">Die zusätzliche Essayvorbereitung passt an '+data.examPending.map(fmt).join(', ')+' nicht in deinen bearbeiteten Plan. Bitte passende Lernblöcke für Italienisch Essay ergänzen.</div>')
 if(data.practicePending?.length)$('tools').insertAdjacentHTML('beforeend','<div class="note">Klavier passt an '+data.practicePending.map(fmt).join(', ')+' nicht in deinen bearbeiteten Plan. Bitte einen passenden Tag wählen. '+btn('Einplanung erneut versuchen','edit(()=>{data.practiceVersion=0;addPracticePlan(data)})')+'</div>')
 if(!local)$('tools').insertAdjacentHTML('beforeend','<div class="note">Speichern blockiert. Bitte über Einstellungen exportieren.</div>')
@@ -721,7 +738,8 @@ window.openRelated=(blockId,index)=>{
  $('form').requestSubmit()
  nextAction=null
 }
-modal(a?'Prüfungsdetails':'Neue Prüfung',field('Titel','name',a?.n)+`<div class="row">${field('Fach','subject',a?.s||subject,'text','required list="subjects"')}<datalist id="subjects">${[...new Set(data.ex.map(a=>a.s))].map(s=>'<option>'+esc(s)+'</option>').join('')}</datalist>${field('Termin','dt',a?.d,'date',a?.performance?'':'required')}</div>${a?window.documentPanel?.(a.id,true)||'':''}${courseFields(a)}${notes(a?.notes)}<div id="topicReport">${a?topicProgress(a,t):''}</div>
+if(a)window.checkUploads?.()
+modal(a?'Prüfungsdetails':'Neue Prüfung',(a?prepBadge(a,t):'')+field('Titel','name',a?.n)+`<div class="row">${field('Fach','subject',a?.s||subject,'text','required list="subjects"')}<datalist id="subjects">${[...new Set(data.ex.map(a=>a.s))].map(s=>'<option>'+esc(s)+'</option>').join('')}</datalist>${field('Termin','dt',a?.d,'date',a?.performance?'':'required')}</div>${a?window.documentPanel?.(a.id,true)||'':''}${courseFields(a)}${notes(a?.notes)}<div id="topicReport">${a?topicProgress(a,t):''}</div>
 ${a?`<div class="row"><b>Lernblöcke · ${done(t)}/${t.length}</b>${btn(ic('plus')+' Block','openRelated(null)','push')}</div><div class="list">${t.map(x=>btn('<small>'+when(x.d)+' · '+x.m+' min</small>'+esc(x.n)+(x.done?' ✓':''),'openRelated('+x.id+')','sub')).join('')}</div>`:''}
 <div class="row exam-actions">${a?btn('Löschen','removeItem('+id+',true)','warning')+btn('Im Board','dlg.close();subject="";go(0);filter='+id+';render()'):''}${submit()}</div>`,()=>{
 let d=val('dt')||null,obj={id:id||Date.now(),n:val('name'),s:val('subject'),d,notes:val('notes'),syllabus:val('syllabusText'),goals:val('goals'),materials:val('materials'),format:val('format'),grade:val('grade'),result:val('result'),level:val('level')};if(!obj.s||!obj.n||(!d&&!a?.performance)||(d&&d<=data.start))return error('Titel, Fach und Termin nach Planstart angeben.')
@@ -743,7 +761,7 @@ function offline(){let doc=document.documentElement.cloneNode(true);doc.querySel
 function validPlan(x){
  const valid=d=>typeof d==='string'&&iso(date(d))===d
  return x?.start===data.start&&Number.isInteger(x.limit)&&x.limit>0&&Array.isArray(x.ex)&&Array.isArray(x.tasks)&&
- x.ex.every(a=>[a.syllabus,a.goals,a.materials,a.format,a.level].every(v=>v==null||typeof v==='string')&&Number.isSafeInteger(a.id)&&(valid(a.d)||(a.d===null&&a.performance===true))&&typeof a.n==='string'&&typeof a.s==='string'&&(a.practiceArea==null||Number.isSafeInteger(a.practiceArea)))&&
+ x.ex.every(a=>(a.preparedBlockIds==null||Array.isArray(a.preparedBlockIds)&&a.preparedBlockIds.every(Number.isSafeInteger))&&[a.syllabus,a.goals,a.materials,a.format,a.level].every(v=>v==null||typeof v==='string')&&Number.isSafeInteger(a.id)&&(valid(a.d)||(a.d===null&&a.performance===true))&&typeof a.n==='string'&&typeof a.s==='string'&&(a.practiceArea==null||Number.isSafeInteger(a.practiceArea)))&&
  x.tasks.every(t=>[t.topic,t.goal,t.criterion,t.feedback,t.confidence].every(v=>v==null||typeof v==='string')&&
  (t.steps==null||Array.isArray(t.steps)&&t.steps.every(s=>typeof s?.text==='string'&&typeof s.done==='boolean'))&&Number.isSafeInteger(t.id)&&typeof t.n==='string'&&Number.isInteger(t.m)&&t.m>0&&valid(t.d)&&[...x.ex,...practiceAreas].some(a=>a.id===t.e&&deadline(a)>t.d)&&(t.at==null||Number.isInteger(t.at)))&&!!schedule(x.tasks)
 }
@@ -835,6 +853,6 @@ tick()
 }
 if(upgradePlan(data)&&hasLocalPlan)try{localStorage.setItem(key,JSON.stringify(data))}catch{local=false}
 setInterval(tick,500);tick();render()
-</script><script src="./sync.js?v=4"></script></html>
+</script><script src="./sync.js?v=5"></script></html>
 
 

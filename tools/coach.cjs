@@ -84,7 +84,14 @@ function update(query,patch,commit=false){
    t.steps=steps.map(text=>({text,done:false}))
   }
  }
- if(!ids.size&&!Object.keys(patch.exam||{}).length)fail('Keine Änderungen.')
+ // Explicit attribution only. Generic templates and uploads alone are not evidence.
+ if(patch.preparedBlockIds!=null){
+  const marked=patch.preparedBlockIds
+  if(!Array.isArray(marked)||!marked.every(id=>plan.tasks.some(t=>t.id===id&&t.e===(exam.practiceArea??exam.id))))fail('Ungültige Blockzuordnung.')
+  exam.preparedBlockIds=[...new Set(marked)]
+ }
+ if(patch.fromMaterials===true&&ids.size)exam.preparedBlockIds=[...new Set([...(exam.preparedBlockIds||[]),...ids])]
+ if(patch.preparedBlockIds==null&&!ids.size&&!Object.keys(patch.exam||{}).length)fail('Keine Änderungen.')
  validate(plan)
  const status={version,examId:exam.id,blocks:ids.size,committed:false}
  if(commit){

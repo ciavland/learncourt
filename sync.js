@@ -162,7 +162,11 @@ window.planSaved=()=>{
  if(working)pendingSave=true
  else syncPlan()
 }
-function syncWhenReady(){if(connection&&!conflict&&!document.hidden&&!dlg.open)syncPlan()}
+function syncWhenReady(){
+ if(!connection||conflict||document.hidden||dlg.open)return
+ syncPlan()
+ if(view===2)window.checkUploads?.()
+}
 statusLabel(connection?'Abgleich ausstehend':'Anmelden')
 if(!connection&&root.classList.contains('locked'))loginDialog()
 if(connection&&root.classList.contains('locked'))syncPlan()
@@ -176,7 +180,30 @@ window.addEventListener('storage',event=>{if(event.key===syncKey&&!event.newValu
 setInterval(syncWhenReady,30000)
 syncWhenReady()
 
-// Uploads live outside the plan. Only request metadata when a panel is opened.
+// Only fetch metadata, never file contents, for the exam badges.
+let uploadIds,uploadRequest=0
+window.hasUploads=id=>connection?uploadIds===null?null:uploadIds?.has(id):undefined
+function updatePrepBadges(){
+ for(const el of document.querySelectorAll('[data-prep]')){
+  const a=exam(Number(el.dataset.prep))
+  if(a)el.outerHTML=prepBadge(a,forEx(a.id))
+ }
+}
+window.checkUploads=async()=>{
+ if(!connection)return
+ const request=++uploadRequest
+ if(!uploadIds)uploadIds=null
+ updatePrepBadges()
+ try{
+  const {documents}=await (await documentRequest('')).json()
+  if(request!==uploadRequest)return
+  uploadIds=new Set(documents.map(f=>Number(f.exam_id)))
+ }catch{
+  if(request!==uploadRequest)return
+  uploadIds=undefined
+ }
+ updatePrepBadges()
+}
 window.documentPanel=(examId,edit=false)=>{
  if(!connection)return ''
  const input=edit&&examId?`<label class="btn upload-picker">+ Dateien auswählen<input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,.txt,.md,.docx,.pptx,.xlsx" onchange="uploadDocuments(this)"></label>
@@ -202,6 +229,11 @@ async function loadDocuments(panel,info=''){
  try{
   const {documents}=await (await documentRequest(id?'?exam='+id:'')).json()
   if(!panel.isConnected||panel.dataset.busy)return
+  if(id&&uploadIds){
+   if(documents.length)uploadIds.add(Number(id))
+   else uploadIds.delete(Number(id))
+   updatePrepBadges()
+  }else window.checkUploads()
   list.replaceChildren()
   docStatus(panel,info||(documents.length?'':'Noch keine Unterlagen.'))
   for(const file of documents){

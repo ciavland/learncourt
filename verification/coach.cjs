@@ -11,8 +11,9 @@ const initial=JSON.parse(fs.readFileSync('Lerncourt.html','utf8').match(/const i
 const target=initial.tasks.find(t=>t.id===300)
 target.notes='Eigene Notiz'
 query('INSERT INTO plan VALUES(1,4,?)',[JSON.stringify(initial)])
-const patch={version:4,subject:initial.ex[0].s,examId:1,date:'2027-01-08',exam:{syllabus:'A'},blocks:[{id:300,n:'Übung',topic:'A',steps:['Aufgabe 1']}]}
+const patch={fromMaterials:true,version:4,subject:initial.ex[0].s,examId:1,date:'2027-01-08',exam:{syllabus:'A'},blocks:[{id:300,n:'Übung',topic:'A',steps:['Aufgabe 1']}]}
 assert.equal(update(query,patch).committed,false)
+assert.throws(()=>update(query,{...patch,preparedBlockIds:[-999]}),/Blockzuordnung/)
 assert.throws(()=>update(query,{...patch,date:'2027-01-09'},true),/Datum/)
 assert.throws(()=>update(query,{...patch,blocks:[{id:300,notes:'x'}]},true),/Feld/)
 assert.throws(()=>update(query,{...patch,blocks:[{d:'2027-01-08',m:15,n:'zu spät'}]},true),/Prüfung/)
@@ -20,6 +21,7 @@ assert.throws(()=>update((sql,params)=>sql.startsWith('UPDATE')?[]:query(sql,par
 assert.equal(update(query,patch,true).version,5)
 assert.throws(()=>update(query,patch,true),/Stand geändert/)
 const result=JSON.parse(query('SELECT payload FROM plan')[0].payload)
+assert.deepEqual(result.ex[0].preparedBlockIds,[300])
 const modified=result.tasks.find(t=>t.id===300)
 assert.equal(modified.notes,'Eigene Notiz')
 assert.equal(modified.d,target.d)
