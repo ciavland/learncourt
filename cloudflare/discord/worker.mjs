@@ -1,3 +1,4 @@
+import {zurichDay,includeEvening,attachment,evening,sendPdf} from './evening.mjs'
 import {familyReport,dueReport,cheer,personal} from './family.mjs'
 import {register,botToken} from './register.mjs'
 import {act,reminder,message} from './coach.mjs'
@@ -28,7 +29,7 @@ async function commit(db,row,rev){
 }
 const json=Response.json.bind(Response)
 export default {
- async fetch(req,env){
+ async fetch(req,env,ctx){
   if(req.method!=='POST'||new URL(req.url).pathname!=='/interactions')return new Response(null,{status:404})
   const body=await req.text()
   if(!await signed(req,body,env.DISCORD_PUBLIC_KEY))return new Response(null,{status:401})
@@ -47,11 +48,20 @@ export default {
    profile.channel=i.channel_id
    if(firstContact)dueReport(row.p,row.s,env,Date.now())
    const action=i.type===2?i.data.name:i.data.custom_id
+   if(i.type===3&&action.startsWith('evening:')){
+    const [,day,mode]=action.split(':')
+    if(mode==='pdf'&&/^\d{4}-\d{2}-\d{2}$/.test(day)){
+     ctx.waitUntil(sendPdf(env,i,day))
+     return json({type:5})
+    }
+    return json(await evening(env.DB,action))
+   }
    const before=profile.cheered,last=profile.lastPersonal
    const note=i.data.components?.[0]?.components?.[0]?.value
    const result=(i.type===5&&action==='draft'||i.type===3&&(['praise','compose','discard'].includes(action)||action.startsWith('send:')))?
     personal(row.p,row.s,action,Date.now(),note,i.id):i.type===3&&(action==='preview'||action.startsWith('cheer:'))?
     cheer(row.p,row.s,action,Date.now()):familyReport(row.p,profile,action,Date.now())
+   if(action==='heute')await includeEvening(result,env.DB,zurichDay(Date.now()),row.p.tasks)
    const sending=before!==profile.cheered||last!==profile.lastPersonal
    if(sending&&(row.s.owner!==env.DISCORD_USER_ID||row.s.channel===i.channel_id))return json(message('Kein passender Direktchat.'))
    if(!await commit(env.DB,row,crypto.randomUUID()))return json(message('Stand geändert. Bitte erneut öffnen.'))
@@ -114,10 +124,21 @@ export default {
   const rev=crypto.randomUUID()
   if(!await commit(env.DB,row,rev)||!result)return
   try{
-   const res=await fetch('https://discord.com/api/v10/channels/'+recipient.channel+'/messages',{
-    method:'POST',headers:{Authorization:'Bot '+botToken(env),'Content-Type':'application/json'},
-    body:JSON.stringify({...result.data,nonce:report?'parent'+(s.parent.sent!==previous.parent.sent?s.parent.sent:'w'+s.parent.warned):'lc'+Math.floor(event.scheduledTime/60000),enforce_nonce:true})
+   const daily=report&&s.parent.sent!==previous.parent.sent
+   const nonce=report?'parent'+(daily?s.parent.sent:'w'+s.parent.warned):'lc'+Math.floor(event.scheduledTime/60000)
+   let pdf=null
+   if(daily){
+    try{
+     if(await includeEvening(result,env.DB,s.parent.sent,row.p.tasks))
+      pdf=await attachment(env.DB,s.parent.sent,{...result.data,nonce,enforce_nonce:true})
+    }catch{result.data.content=result.data.content.slice(0,1870)+'\nAbendcheck bitte später über /heute abrufen.'}
+   }
+   const send=body=>fetch('https://discord.com/api/v10/channels/'+recipient.channel+'/messages',{
+    method:'POST',headers:{Authorization:'Bot '+botToken(env),...(!body?{'Content-Type':'application/json'}:{})},
+    body:body||JSON.stringify({...result.data,nonce,enforce_nonce:true})
    })
+   let res=await send(pdf)
+   if(pdf&&[400,403,413].includes(res.status))res=await send(null)
    if(!res.ok)throw Error('Discord HTTP '+res.status)
   }catch(error){
    if(report)previous.parent.retryAt=Date.now()+5*60000

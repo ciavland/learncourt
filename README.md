@@ -148,3 +148,14 @@ Pro Tag und Wort gibt es einmal 1 XP für die richtige Eingabe, 10 XP für eine 
 Im Familienchat zeigt /heute den Stand und die Kurzchecks. /stats umfasst sieben Tage. Bei aktivierten Berichten erfolgt höchstens eine Frühwarnung zwischen 17 und 19 Uhr, frühestens 45 Minuten nach Beginn des ersten Lernfensters und nur ohne erkennbare Lernaktivität. Sonntags ergänzt die Wochenstatistik den Bericht um 20 Uhr. «Loben» und «Eigener Text» zeigen vor dem Senden eine Vorschau. Der Entwurf wird separat vom Lernplan zwischengespeichert und verfällt nach zehn Minuten. Es gelten die Ruhezeiten und die Erinnerungseinstellung des Empfängers.
 
 Tests mit node cloudflare/discord/build.cjs und node cloudflare/discord/test.mjs. Am lokalen Server auf Port 3000 prüft node verification/proof.cjs den Kurzcheck auf zwei Bildschirmgrössen, optional mit dem Argument webkit.
+
+### Abendcheck im Familienbericht
+
+Der bestehende ChatGPT-Task bereitet ab 19.45 Uhr Zürcher Zeit die Schulfragen vor. Arbeitsblätter als A4-PDF, einzelne PNG-Seiten und Lösungsleitfaden bleiben im Chat verfügbar. Nur das Aufgaben-PDF wird an den privaten 20-Uhr-Bericht angehängt. Über /heute lässt sich der Check erneut öffnen, auch wenn er erst nach 20 Uhr fertig wird. Ohne Check bleibt der übrige Tagesbericht verfügbar.
+
+Die D1-Tabelle evening_checks aus cloudflare/discord/schema.sql liegt getrennt vom gemeinsamen Plan und vom Dokumentenbereich. Im Projektordner mit derselben privaten Wrangler-Konfiguration wie bei coach.cjs arbeiten. Keine echten Fragen, Antworten oder PDFs ins Repository legen.
+
+- `node tools/evening.cjs history DATEI` schreibt den heutigen Veröffentlichungsstatus und frühere Lücken der letzten 31 Checks in eine neue private Datei.
+- `node tools/evening.cjs check JSON` prüft day und questions. Jede Frage enthält exam, subject, topic, kind (neu oder wiederholung), seconds, points, ask, context, solution, rubric und followup. Zusammen 600 Sekunden und zehn Punkte.
+- `node tools/evening.cjs publish JSON [PDF]` legt den heutigen Check einmalig an. Maximal 1 300 000 Byte für das lösungsfreie PDF. Bei fehlendem PDF funktioniert der Dialog auch ohne Anhang.
+- Die Discord-Bewertung erfolgt schrittweise im freigeschalteten Elternchat. Die Werte 0, 1 und 2 geben keinen, halben oder vollen Punktanteil. Ein Versionsvergleich verhindert doppelte Bewertungen. Die Ergebnisse dienen der Auswahl künftiger Wiederholungen. Lernplan und Blockhäkchen bleiben unverändert.

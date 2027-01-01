@@ -122,4 +122,4 @@ function main(){
 if(require.main===module){
  try{console.log(JSON.stringify(main()))}catch(e){console.error(e.message);process.exitCode=1}
 }
-module.exports={getFile,update,validate}
+module.exports={getFile,update,validate,cloudDatabase}

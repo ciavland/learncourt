@@ -31,7 +31,7 @@ assert(!reminder(p,s,Date.parse('2027-01-07T22:00Z')))
 const db=new DatabaseSync(':memory:')
 for(const path of ['../schema.sql','schema.sql'])db.exec(readFileSync(new URL(path,import.meta.url),'utf8'))
 db.prepare('INSERT INTO plan VALUES (1,1,?)').run(JSON.stringify(p))
-const DB={prepare(sql){const q=db.prepare(sql);return {first:()=>q.get(),bind:(...args)=>()=>({meta:q.run(...args)})}},batch:arr=>arr.map(f=>f())}
+const DB={prepare(sql){const q=db.prepare(sql);return {first:()=>q.get(),bind:(...args)=>Object.assign(()=>({meta:q.run(...args)}),{first:()=>q.get(...args),run:()=>({meta:q.run(...args)})})}},batch:arr=>arr.map(f=>f())}
 const keys=await crypto.subtle.generateKey('Ed25519',true,['verify','sign'])
 const env={DB,DISCORD_USER_ID:'2',DISCORD_PUBLIC_KEY:Buffer.from(await crypto.subtle.exportKey('raw',keys.publicKey)).toString('hex')}
 async function send(type,data,extra={}){
@@ -221,4 +221,53 @@ try{
  assert.match(personal(p,s,'send:123',now,'','789').data.content,/abgelaufen/)
  assert.equal(personal(p,s,'compose',now).type,9)
  console.log('OK · Kurzcheck, Doppelantwort, XP, Frühwarnung, Wochenbericht, persönlicher Text')
+}
+{
+ const {default:tool}=await import('../../tools/evening.cjs')
+ const {writeFileSync,mkdtempSync,unlinkSync,rmdirSync}=await import('node:fs')
+ const day='2027-01-08'
+ const query=(sql,args)=>db.prepare(sql).all(...args)
+ const questions=['neu','wiederholung'].map((kind,i)=>({
+  exam:1,subject:'Test',topic:'Teil '+i,kind,ask:'Neue Frage '+i,context:'Kontext',solution:'Geheime Lösung',rubric:'Bewertung',followup:'Nachfrage',points:i?4:6,seconds:300
+ }))
+ const temp=mkdtempSync('/tmp/lc-test-'),file=temp+'/test.pdf'
+ const before=plan()
+ const father={user:{id:'9'},channel_id:'999'}
+ const click=custom_id=>send(3,{custom_id},father)
+ try{
+  Date.now=()=>Date.parse(day+'T19:00Z')
+  await click('parent_on')
+  assert.throws(()=>tool.check({day,questions:questions.slice(0,1)},day))
+  writeFileSync(file,'%PDF-1.4\n%%EOF')
+  assert(tool.publish(query,{day,questions},day,file).created)
+  assert(!tool.publish(query,{day,questions},day,file).created)
+  const sent=[]
+  globalThis.fetch=async (url,o)=>{sent.push([url,o.body]);return new Response('{}')}
+  await bot.scheduled({scheduledTime:Date.now()},env)
+  await bot.scheduled({scheduledTime:Date.now()},env)
+  assert.equal(sent.length,1)
+  assert(sent[0][0].endsWith('/999/messages'))
+  const form=sent[0][1],data=JSON.parse(form.get('payload_json'))
+  assert.equal(form.get('files[0]').name,'Abendcheck-'+day+'.pdf')
+  assert(!JSON.stringify(data).includes('Geheime Lösung'))
+  const first=data.components[0].components[0].custom_id
+  const start=await click(first)
+  assert.match(start.data.content,/Neue Frage 0/)
+  assert(!start.data.content.includes('Geheime Lösung'))
+  const solution=start.data.components[0].components[0].custom_id
+  assert(!JSON.stringify(await send(3,{custom_id:solution})).includes('Geheime Lösung'))
+  const answer=await click(solution)
+  assert.match(answer.data.content,/Geheime Lösung/)
+  const mark=answer.data.components[0].components[1].custom_id
+  assert.match((await click(mark)).data.content,/Neue Frage 1/)
+  assert.match((await click(mark)).data.content,/nicht mehr aktuell/)
+  const next=await click(first)
+  const final=await click(next.data.components[0].components[0].custom_id)
+  const summary=await click(final.data.components[0].components[0].custom_id)
+  assert.match(summary.data.content,/7\/10/)
+  assert.match(summary.data.content,/Wiederholung · 4\/4/)
+  assert.equal(tool.history(query,day).gaps.length,1)
+  assert.deepEqual(plan(),before)
+ }finally{Date.now=clock;globalThis.fetch=originalFetch;unlinkSync(file);rmdirSync(temp)}
+ console.log('OK · privater Abendcheck, PDF, Wiederaufnahme, Bewertung, keine Planänderung')
 }
