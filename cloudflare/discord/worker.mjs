@@ -64,7 +64,7 @@ export default {
     s.discordSetup=await register(env,status)
     delete s.registrationError
    }catch(e){
-    s.registrationError=/^((auth|list|write) HTTP [0-9]+ code [0-9]+|Invalid token format|Invalid application ID|Discord app mismatch|Use a dedicated Discord application)$/.test(e.message)?e.message:status.stage+' '+e.name
+    s.registrationError=/^((auth|list|write) HTTP [0-9]+ code [0-9]+|Invalid token format|Invalid application ID|Discord app mismatch|Use a dedicated Discord application)$/.test(e.message)?e.message:status.stage+' '+e.name+' '+(['redirect','body','header','URL','network','connection','string','limit','fetch'].find(x=>e.message.toLowerCase().includes(x.toLowerCase()))||'unknown')
     await commit(env.DB,{...row,rev:lock},crypto.randomUUID())
     throw e
    }

@@ -9,9 +9,9 @@ export async function register(env,status={}){
  async function api(path,body){
   status.stage=body?'write '+body.name:path.endsWith('@me')?'auth':'list'
   const res=await fetch('https://discord.com/api/v10/'+path,{
-   method:body?'POST':'GET',redirect:'error',
+   method:body?'POST':'GET',redirect:'manual',
    headers:{'User-Agent':'DiscordBot (https://github.com/ciavland/learncourt, 1.0)',Authorization:'Bot '+botToken(env),'Content-Type':'application/json'},
-   body:JSON.stringify(body)
+   ...(body ? {body:JSON.stringify(body)} : {})
   })
   if(!res.ok){
    const detail=await res.json().catch(()=>({}))

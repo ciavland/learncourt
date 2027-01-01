@@ -104,6 +104,7 @@ try{
  const writes=[]
  try{
   globalThis.fetch=async (url,options)=>{
+   assert.equal(options.redirect,"manual")
    if(url.endsWith('@me'))return Response.json(app)
    if(options.method==='GET')return Response.json(existing)
    writes.push(JSON.parse(options.body).name)
