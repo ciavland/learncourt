@@ -98,3 +98,13 @@ Für den lokalen Test von verification/documents.cjs eine isolierte D1 mit beide
 ## Planungsstand bei Prüfungen
 
 «Nach Stoff geplant» bedeutet, dass die Lernblöcke anhand konkreter Angaben ausgearbeitet und der Prüfung zugeordnet wurden. Bei teilweiser Ausarbeitung zeigt die Karte die Anzahl. «Stoff vorhanden · Planung offen» berücksichtigt Stoff, Ziele, Materialhinweise und hochgeladene Dateien. «Stoff fehlt» bedeutet, dass diese Angaben noch fehlen. Die App prüft beim Öffnen die Dateiliste, ohne Dateien herunterzuladen. Der Lernfortschritt bleibt separat. Der Test `node verification/preparation.cjs` nutzt simulierte Uploads auf Port 3000.
+
+## Vokabeltrainer
+
+Unter «Vokabeln» startet eine Tagesrunde Deutsch → Italienisch. Fällige Wörter haben Vorrang, gefolgt von bis zu zwölf neuen Wörtern. Die ersten 100 Nummern entsprechen dem Papiercheck. Die Runde umfasst normalerweise 20 Fragen, bei Fehlern bis zu fünf zusätzliche Versuche. Eine Extrarunde beginnt mit den unsichersten bereits geübten Einträgen. «Wörter & Fehler ansehen» lässt sich nach Wort, Thema oder Nummer durchsuchen.
+
+Die App prüft hinterlegte Übersetzungen inklusive Artikel und Akzenten. Grossschreibung, typografische Apostrophe und Satzzeichen am Ende spielen keine Rolle. Nicht erfasste Synonyme können als Fehler erscheinen. Nach der Antwort zeigt die App einen Beispielsatz mit Übersetzung. Bei Wiederholungen erscheint, wo möglich, ein Lückensatz.
+
+Die Abstände folgen 1, 3, 7, 14 und 30 Tagen (Europe/Zurich). Ein Fehler setzt die Stufe auf 0, mit nächster Fälligkeit morgen. Es gibt höchstens einen Aufstieg pro Lerntag. «Sicher» zählt ab Stufe 4. Der Stand und die Position in der aktuellen Runde werden im gemeinsamen Plan unter vocab gespeichert. Die App speichert keinen eingetippten Antworttext. Die Wortliste ist in Lerncourt.html eingebettet. Bestehende Nummern beibehalten und neue Karten nur hinten ergänzen.
+
+Auf dem lokalen Server an Port 3000 prüft node verification/vocab.cjs mit einem simulierten Cloud-Endpunkt zwei getrennte Browser, die Bewertung, Intervalle, die Sicherung und die Offline-Kopie. Für WebKit das Argument webkit ergänzen.

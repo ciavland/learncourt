@@ -228,13 +228,38 @@ body:has(dialog[open]){overflow:hidden}
 .doc-list button{min-height:44px}
 .doc-download{text-align:left;color:#006554}
 .doc-list .warning{flex:none}
+.vTrainer{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start;max-width:1000px;margin:0 auto 35px}
+.vCard{background:white;border:1px solid #dce5ea;border-radius:18px;padding:clamp(16px,3vw,34px);box-shadow:0 3px 9px #15314708;overflow-wrap:anywhere;min-width:0}
+.vCard:first-child{border-top:5px solid #007966}
+.vCard h2{font-size:clamp(25px,3vw,34px);line-height:1.2;margin:16px 0}
+.vCard h3{font-size:22px;margin:10px 0}
+.vTop,.vStats{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#006e60;font-size:14px}
+.vTop span{font-weight:700;color:#17354c}
+.vStats{text-align:center;background:#f0f6f8;border-radius:12px;padding:16px;margin:20px 0;font-size:13px}
+.vStats b{display:block;color:#12364b;font-size:24px}
+.vMeter{height:7px;border-radius:10px;background:#e8eff3;overflow:hidden;margin:12px 0}
+.vMeter i{display:block;height:100%;background:#009779}
+.vCard input,.vCard select,.vCard .btn,.vSkip{width:100%;min-height:46px;margin-top:10px;font-size:16px}
+.vCard summary{cursor:pointer;font-weight:700;padding:14px 0;color:#007966}
+.vCard small,.vSkip{color:#4b6276}
+.vCard form{display:block;margin:0}
+.vPrompt{text-align:center;padding:14px 0 4px}
+.vResult{background:#e2f6ef;color:#125542;padding:16px;border-radius:12px}
+.vResult.retry{background:#fff1db;color:#7c3c0b}
+.vResult small{color:inherit}
+#vList{max-height:42vh;overflow:auto;margin-top:10px}
+#vList div{border-top:1px solid #e1e8ee;padding:10px 0;font-size:14px}
+@media(max-width:1250px){nav{gap:10px;margin-left:0}nav button{font-size:14px}}
+@media(max-width:1060px){header>div{height:auto;flex-wrap:wrap;padding-top:8px}nav{order:5;width:100%;height:45px;justify-content:space-around}}
+@media(max-width:740px){.vTrainer{grid-template-columns:minmax(0,1fr);gap:12px}nav{gap:3px}nav button{font-size:13px}}
+@media(max-width:530px){#nav button svg{display:none}#nav button{font-size:clamp(11px,3.35vw,14px);padding-inline:0}}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
 <main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="jumps" role="group" aria-label="Schnellnavigation"></div><div id="board"></div></main>
 <dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script>
 const $=id=>document.getElementById(id),paths={
-piano:'M2 5h20v14H2zM7 5v14m5-14v14m5-14v14M6 5v7h2V5M16 5v7h2V5',board:'M3 4h18v16H3zM9 4v16m6-16v16',cal:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',timer:'M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0M9 2h6m-3 4V2m6 6 2-2m-8 4v4l3 1',plus:'M5 12h14M12 5v14',close:'M6 6l12 12M18 6 6 18',check:'M4 12l5 5L20 6',flag:'M5 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0',dots:'M4 12h.2m7.8 0h.2m7.8 0h.2',play:'M7 4l13 8-13 8z',stack:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',circle:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M8 12l3 3 5-6',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',sliders:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z'}
+vocab:'M3 6h14v14H3zM7 3h14v14M6 11h8M6 15h5',piano:'M2 5h20v14H2zM7 5v14m5-14v14m5-14v14M6 5v7h2V5M16 5v7h2V5',board:'M3 4h18v16H3zM9 4v16m6-16v16',cal:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',timer:'M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0M9 2h6m-3 4V2m6 6 2-2m-8 4v4l3 1',plus:'M5 12h14M12 5v14',close:'M6 6l12 12M18 6 6 18',check:'M4 12l5 5L20 6',flag:'M5 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0',dots:'M4 12h.2m7.8 0h.2m7.8 0h.2',play:'M7 4l13 8-13 8z',stack:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',circle:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M8 12l3 3 5-6',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',sliders:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4h4v6H9zM13 14h4v6h-4z'}
 function ic(k,w=18,c='currentColor'){return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="'+(k==='dots'?4:1.9)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 $('settings').innerHTML=ic('sliders',21)
 const initial={"ex":[{"id":1,"d":"2027-01-08","n":"Italienisch","s":"Italienisch"},{"id":2,"d":"2027-01-11","n":"Latein","s":"Latein"},{"id":3,"d":"2027-01-12","n":"Physik","s":"Physik"},{"id":4,"d":"2027-01-14","n":"Literatur Klassik Deutsch","s":"Deutsch"},{"id":5,"d":"2027-01-15","n":"Englisch Essay","s":"Englisch"},{"id":6,"d":"2027-01-15","n":"Latein voci","s":"Latein"},{"id":7,"d":"2027-01-19","n":"Mathe","s":"Mathe"},{"id":8,"d":"2027-01-20","n":"Englisch Vortrag","s":"Englisch"},{"id":9,"d":"2027-01-22","n":"Italienisch","s":"Italienisch"},{"id":10,"d":"2027-01-25","n":"Chemie","s":"Chemie"},{"id":11,"d":"2027-01-28","n":"Abschluss Projekt Musik","s":"Musik"},{"id":12,"d":"2027-01-29","n":"Englisch Vocab","s":"Englisch"},{"id":13,"d":"2027-02-03","n":"Biologie","s":"Biologie"},{"id":14,"d":"2027-02-05","n":"Geografie","s":"Geografie"},{"id":15,"d":"2027-02-09","n":"Englisch","s":"Englisch"},{"id":16,"d":"2027-02-10","n":"Latein voci","s":"Latein"},{"id":17,"d":"2027-02-11","n":"Aufsatz Deutsch","s":"Deutsch"},{"id":18,"d":"2027-02-16","n":"Physik","s":"Physik"},{"id":19,"d":"2027-02-18","n":"Mathe","s":"Mathe"}],"tasks":[{"e":1,"m":45,"n":"Einstufung ohne Buch & Lücken klären","d":"2026-12-21","id":300,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":2,"m":30,"n":"Formen und Wörter aus dem Kopf","d":"2026-12-21","id":301,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":3,"m":50,"n":"Grundaufgaben lösen und Rechenwege prüfen","d":"2026-12-22","id":302,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":2,"m":45,"n":"Übersetzung mit Fehleranalyse","d":"2026-12-23","id":304,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":7,"m":45,"n":"Standorttest mit gemischten Aufgaben","d":"2026-12-27","id":306,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":8,"m":35,"n":"Leitfrage und Quellen festlegen","d":"2026-12-27","id":307,"method":"Vortrag proben","tip":"Einen Abschnitt frei sprechen und aufnehmen. Verständlichkeit und Zeit prüfen. Die schwierigste Stelle noch einmal frei vortragen."},{"e":4,"m":45,"n":"Textstellen analysieren und belegen","d":"2026-12-28","id":308,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":5,"m":40,"n":"Argumente entwickeln und Absatz schreiben","d":"2026-12-28","id":309,"method":"Schreiben","tip":"Ohne Vorlage eine These und zwei Argumente formulieren. Schreiben, mit dem Bewertungsraster prüfen und eine schwache Stelle neu formulieren."},{"e":3,"m":50,"n":"Aufgabentyp erkennen und Formeln anwenden","d":"2026-12-29","id":310,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":1,"m":45,"n":"Gemischte Übungen ohne Hilfen","d":"2026-12-30","id":312,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":11,"m":40,"n":"Projektstand prüfen und Rohfassung beginnen","d":"2026-12-30","id":313,"method":"Projektarbeit","tip":"Ein sichtbares Teilergebnis festlegen. Am Ende mit dem Auftrag vergleichen, sichern und den nächsten Schritt notieren."},{"e":2,"m":45,"n":"Unbekannten Text übersetzen und prüfen","d":"2027-01-02","id":314,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":5,"m":55,"n":"Übungsessay auf Zeit schreiben","d":"2027-01-03","id":316,"method":"Schreiben","tip":"Ohne Vorlage eine These und zwei Argumente formulieren. Schreiben, mit dem Bewertungsraster prüfen und eine schwache Stelle neu formulieren."},{"e":6,"m":25,"n":"Voci in beide Richtungen abrufen","d":"2027-01-03","id":320,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":1,"m":45,"n":"Probeklausur mit Korrektur","d":"2027-01-04","id":318,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":4,"m":35,"n":"Merkmale an Textbeispielen erklären","d":"2027-01-04","id":319,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":3,"m":50,"n":"Probeklausur mit Fehleranalyse","d":"2027-01-06","id":321,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":8,"m":50,"n":"Folien fertigstellen und frei sprechen","d":"2027-01-07","id":332,"method":"Vortrag proben","tip":"Einen Abschnitt frei sprechen und aufnehmen. Verständlichkeit und Zeit prüfen. Die schwierigste Stelle noch einmal frei vortragen."},{"e":1,"m":30,"n":"Fehler erneut lösen und Wissen testen","d":"2027-01-07","id":323,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":2,"m":50,"n":"Probeübersetzung unter Zeitdruck","d":"2027-01-08","id":325,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":7,"m":40,"n":"Unbekannte Aufgaben selbständig lösen","d":"2027-01-08","id":326,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":4,"m":50,"n":"Interpretation unter Zeitdruck schreiben","d":"2027-01-09","id":327,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":2,"m":30,"n":"Stolperstellen ohne Hilfe übersetzen","d":"2027-01-10","id":329,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":6,"m":20,"n":"Voci in Beispielsätzen testen","d":"2027-01-10","id":330,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":3,"m":35,"n":"Rechenwege und Einheiten kontrollieren","d":"2027-01-11","id":331,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":4,"m":30,"n":"Klassik ohne Notizen an einem Text erklären","d":"2027-01-11","id":333,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":5,"m":50,"n":"Zweiten Essay unter Zeitdruck schreiben","d":"2027-01-13","id":334,"method":"Schreiben","tip":"Ohne Vorlage eine These und zwei Argumente formulieren. Schreiben, mit dem Bewertungsraster prüfen und eine schwache Stelle neu formulieren."},{"e":6,"m":15,"n":"Letzte Abfrage mit Korrektur","d":"2027-01-14","id":337,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":7,"m":50,"n":"Probeklausur und Korrektur","d":"2027-01-15","id":338,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":10,"m":40,"n":"Grundlagen mit Beispielaufgaben prüfen","d":"2027-01-15","id":339,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":9,"m":45,"n":"Lernziele prüfen und Lücken bearbeiten","d":"2027-01-16","id":340,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":11,"m":45,"n":"Projekt ausarbeiten","d":"2027-01-16","id":341,"method":"Projektarbeit","tip":"Ein sichtbares Teilergebnis festlegen. Am Ende mit dem Auftrag vergleichen, sichern und den nächsten Schritt notieren."},{"e":8,"m":45,"n":"Vortrag aufnehmen und gezielt verbessern","d":"2027-01-17","id":342,"method":"Vortrag proben","tip":"Einen Abschnitt frei sprechen und aufnehmen. Verständlichkeit und Zeit prüfen. Die schwierigste Stelle noch einmal frei vortragen."},{"e":7,"m":40,"n":"Fehler mit anderen Zahlen nachrechnen","d":"2027-01-17","id":343,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":10,"m":50,"n":"Aufgabentypen mischen und begründen","d":"2027-01-18","id":345,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":8,"m":25,"n":"Generalprobe mit Zeitmessung","d":"2027-01-18","id":346,"method":"Vortrag proben","tip":"Einen Abschnitt frei sprechen und aufnehmen. Verständlichkeit und Zeit prüfen. Die schwierigste Stelle noch einmal frei vortragen."},{"e":9,"m":50,"n":"Prüfung simulieren und auswerten","d":"2027-01-20","id":347,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":12,"m":25,"n":"Vokabeln schriftlich abrufen","d":"2027-01-20","id":348,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":13,"m":45,"n":"Zusammenhänge zeichnen und erklären","d":"2027-01-21","id":350,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":9,"m":30,"n":"Fehler korrigieren und neu testen","d":"2027-01-21","id":349,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":10,"m":50,"n":"Probeklausur mit Korrektur","d":"2027-01-22","id":351,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":14,"m":45,"n":"Karten und Begriffe aus dem Kopf erklären","d":"2027-01-23","id":353,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":12,"m":20,"n":"Schwierige Wörter in Sätzen verwenden","d":"2027-01-23","id":354,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":10,"m":40,"n":"Neue Aufgaben zu früheren Fehlern lösen","d":"2027-01-24","id":355,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":11,"m":45,"n":"Projekt abschliessen und Abgabe prüfen","d":"2027-01-25","id":357,"method":"Projektarbeit","tip":"Ein sichtbares Teilergebnis festlegen. Am Ende mit dem Auftrag vergleichen, sichern und den nächsten Schritt notieren."},{"e":15,"m":40,"n":"Prüfungsformat mit Beispielaufgaben testen","d":"2027-01-25","id":358,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":14,"m":45,"n":"Zusammenhänge an Beispielen erklären","d":"2027-01-27","id":360,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":18,"m":50,"n":"Rechenwege und Einheiten prüfen","d":"2027-01-28","id":363,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":12,"m":20,"n":"Falsche Wörter erneut schreiben","d":"2027-01-28","id":362,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":13,"m":50,"n":"Offene Fragen ohne Unterlagen beantworten","d":"2027-01-29","id":364,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":16,"m":20,"n":"Voci testen und schwierige markieren","d":"2027-01-29","id":365,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":17,"m":50,"n":"Gliederung und Argumentation ausarbeiten","d":"2027-01-30","id":366,"method":"Schreiben","tip":"Ohne Vorlage eine These und zwei Argumente formulieren. Schreiben, mit dem Bewertungsraster prüfen und eine schwache Stelle neu formulieren."},{"e":15,"m":40,"n":"Textverständnis unter Zeitdruck üben","d":"2027-01-30","id":367,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":13,"m":50,"n":"Probeklausur mit Fehleranalyse","d":"2027-01-31","id":368,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":16,"m":20,"n":"Voci in Beispielsätzen abrufen","d":"2027-01-31","id":371,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":14,"m":50,"n":"Probetest lösen und korrigieren","d":"2027-02-01","id":370,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":13,"m":30,"n":"Fehler aus der Probeprüfung erneut testen","d":"2027-02-01","id":372,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":18,"m":50,"n":"Gemischte Aufgaben eigenständig lösen","d":"2027-02-03","id":373,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":14,"m":35,"n":"Transferfragen ohne Hilfen lösen","d":"2027-02-04","id":375,"method":"Frei erklären","tip":"Unterlagen schliessen und aus dem Kopf erklären oder skizzieren. Mit der Vorlage vergleichen. Eine Lücke schliessen und danach nochmals frei erklären."},{"e":15,"m":50,"n":"Probeprüfung und Korrektur","d":"2027-02-05","id":377,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":19,"m":40,"n":"Schwachstellen gezielt üben","d":"2027-02-05","id":378,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":17,"m":60,"n":"Probeaufsatz unter Zeitdruck schreiben","d":"2027-02-06","id":379,"method":"Schreiben","tip":"Ohne Vorlage eine These und zwei Argumente formulieren. Schreiben, mit dem Bewertungsraster prüfen und eine schwache Stelle neu formulieren."},{"e":16,"m":20,"n":"Problemwörter schriftlich testen","d":"2027-02-06","id":380,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":18,"m":50,"n":"Anspruchsvolle Aufgaben mit Korrektur","d":"2027-02-07","id":381,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":15,"m":35,"n":"Letzte Lücken ohne Buch überprüfen","d":"2027-02-07","id":382,"method":"Übungen lösen","tip":"Erst ohne Hilfen übersetzen oder antworten. Mit der Vorlage vergleichen, den Fehler erklären und die Regel an einem neuen Beispiel anwenden."},{"e":17,"m":50,"n":"Aufsatz anhand der Kriterien überarbeiten","d":"2027-02-08","id":384,"method":"Schreiben","tip":"Ohne Vorlage eine These und zwei Argumente formulieren. Schreiben, mit dem Bewertungsraster prüfen und eine schwache Stelle neu formulieren."},{"e":16,"m":15,"n":"Letzte Abfrage in beide Richtungen","d":"2027-02-08","id":385,"method":"Karteikarten","tip":"Antwort abdecken und aufschreiben. Sofort vergleichen. Falsche Wörter nach einigen anderen Karten nochmals abfragen."},{"e":19,"m":45,"n":"Aufgabentypen mischen und Lösungswege erklären","d":"2027-02-10","id":387,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":17,"m":35,"n":"Neue Gliederung auf Zeit entwerfen","d":"2027-02-10","id":386,"method":"Schreiben","tip":"Ohne Vorlage eine These und zwei Argumente formulieren. Schreiben, mit dem Bewertungsraster prüfen und eine schwache Stelle neu formulieren."},{"e":18,"m":55,"n":"Probeprüfung und Fehleranalyse","d":"2027-02-11","id":388,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":18,"m":45,"n":"Fehler mit neuen Aufgaben nachrechnen","d":"2027-02-13","id":390,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."},{"e":19,"m":55,"n":"Probeklausur unter Zeitdruck","d":"2027-02-14","id":391,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":19,"m":45,"n":"Probeprüfung korrigieren und Fehler nachrechnen","d":"2027-02-15","id":393,"method":"Prüfung simulieren","tip":"Mit unbekannten Aufgaben unter Prüfungsbedingungen starten. Die letzten zehn Minuten zum Korrigieren nutzen. Einen Fehler für den nächsten Block markieren."},{"e":19,"m":35,"n":"Abschlusstest mit neuen Aufgaben","d":"2027-02-17","id":394,"method":"Übungen lösen","tip":"Erst den Ansatz selbst wählen und begründen. Bei neuem Stoff ein gelöstes Beispiel studieren und verdecken. Danach ähnliche Aufgabentypen mischen, mit der Lösung vergleichen und Fehler selbst korrigieren."}],"limit":90,"start":"2026-12-21"}
@@ -524,14 +549,678 @@ function prepBadge(a,blocks){
  const [state,label]=preparation(a,blocks,window.hasUploads?.(a.id))
  return '<span class="prep '+state+'" data-prep="'+a.id+'">'+label+'</span>'
 }
+// Append only. IDs 1–100 follow the numbering of the paper vocabulary test.
+const vocabDeck=`Verben|sein|essere|Voglio essere puntuale.|Ich will pünktlich sein.
+Verben|haben|avere|Vorrei avere più tempo.|Ich hätte gern mehr Zeit.
+Verben|machen|fare|Cosa vuoi fare?|Was möchtest du machen?
+Verben|gehen|andare|Devo andare a casa.|Ich muss nach Hause gehen.
+Verben|kommen|venire|Vuoi venire con noi?|Willst du mit uns kommen?
+Verben|sagen|dire|Posso dire qualcosa?|Darf ich etwas sagen?
+Verben|sehen|vedere|Voglio vedere il mare.|Ich will das Meer sehen.
+Verben|wollen|volere|Volere è potere.|Wo ein Wille ist, ist auch ein Weg.
+Verben|können (dürfen)|potere|Posso uscire?|Darf ich ausgehen?
+Verben|müssen|dovere|Devo studiare.|Ich muss lernen.
+Verben|wissen (eine Antwort)|sapere|Sai la risposta?|Weisst du die Antwort?
+Verben|kennen (eine Person)|conoscere|Conosci mia sorella?|Kennst du meine Schwester?
+Verben|nehmen|prendere|Vado a prendere il treno.|Ich nehme den Zug.
+Verben|geben|dare|Puoi dare la palla a Marco?|Kannst du Marco den Ball geben?
+Verben|finden|trovare|Dove posso trovare il libro?|Wo finde ich das Buch?
+Verben|warten auf|aspettare/attendere|Devo aspettare il bus.|Ich muss auf den Bus warten.
+Verben|vergessen|dimenticare/scordare|Non dimenticare le chiavi!|Vergiss die Schlüssel nicht!
+Verben|etwas brauchen|avere bisogno di qualcosa/avere bisogno di|Ho bisogno di aiuto.|Ich brauche Hilfe.
+Verben|versuchen zu|provare a/cercare di|Provo a dormire.|Ich versuche zu schlafen.
+Verben|zurückkehren|tornare/ritornare|Quando pensi di tornare?|Wann möchtest du zurückkehren?
+Essen|das Brot|il pane|Dov’è il pane?|Wo ist das Brot?
+Essen|das Wasser|l’acqua|Dov’è l’acqua?|Wo ist das Wasser?
+Essen|das Frühstück|la colazione|Dov’è la colazione?|Wo ist das Frühstück?
+Essen|der Apfel|la mela|Dov’è la mela?|Wo ist der Apfel?
+Essen|das Abendessen|la cena|Dov’è la cena?|Wo ist das Abendessen?
+Alltag|das Haus|la casa|Dov’è la casa?|Wo ist das Haus?
+Alltag|die Küche|la cucina|Dov’è la cucina?|Wo ist die Küche?
+Alltag|das Zimmer|la stanza/la camera/la camera da letto|Dov’è la stanza?|Wo ist das Zimmer?
+Alltag|das Fenster|la finestra|Dov’è la finestra?|Wo ist das Fenster?
+Alltag|die Tür|la porta|Dov’è la porta?|Wo ist die Tür?
+Alltag|der Schlüssel|la chiave|Dov’è la chiave?|Wo ist der Schlüssel?
+Alltag|der Tisch|il tavolo|Dov’è il tavolo?|Wo ist der Tisch?
+Alltag|das Bett|il letto|Dov’è il letto?|Wo ist das Bett?
+Alltag|die Strasse|la strada/la via|Dov’è la strada?|Wo ist die Strasse?
+Alltag|der Bahnhof|la stazione|Dov’è la stazione?|Wo ist der Bahnhof?
+Schule|das Heft|il quaderno|Dov’è il quaderno?|Wo ist das Heft?
+Schule|die Hausaufgaben|i compiti/i compiti a casa/i compiti per casa|Ho finito i compiti.|Ich bin mit den Hausaufgaben fertig.
+Schule|die Frage|la domanda|Dov’è la domanda?|Wo ist die Frage?
+Schule|die Antwort|la risposta|Dov’è la risposta?|Wo ist die Antwort?
+Schule|der Fehler|l’errore/lo sbaglio|Dov’è l’errore?|Wo ist der Fehler?
+Schule|die Prüfung|l’esame/la verifica|Dov’è l’esame?|Wo ist die Prüfung?
+Schule|die Pause|la pausa/l’intervallo|Quando inizia la pausa?|Wann beginnt die Pause?
+Schule|der Unterschied|la differenza|Qual è la differenza?|Was ist der Unterschied?
+Schule|die Meinung|l’opinione/il parere|Qual è la tua opinione?|Was ist deine Meinung?
+Schule|erklären|spiegare|Lo puoi spiegare?|Kannst du das erklären?
+Zeit|gestern|ieri|Ieri pioveva.|Gestern regnete es.
+Zeit|heute|oggi|Oggi lavoro.|Heute arbeite ich.
+Zeit|morgen (am nächsten Tag)|domani|Domani parto.|Morgen fahre ich ab.
+Zeit|jetzt|adesso/ora|Partiamo adesso.|Wir fahren jetzt los.
+Zeit|später|più tardi/dopo|Ci vediamo più tardi.|Wir sehen uns später.
+Kleidung & Körper|das T-Shirt|la maglietta/la t-shirt|Dov’è la maglietta?|Wo ist das T-Shirt?
+Kleidung & Körper|die Hose|i pantaloni|Dove sono i pantaloni?|Wo ist die Hose?
+Kleidung & Körper|die Jacke|la giacca/il giubbotto|Dov’è la giacca?|Wo ist die Jacke?
+Kleidung & Körper|die Schuhe|le scarpe|Ho lasciato le scarpe in palestra.|Ich habe die Schuhe in der Sporthalle gelassen.
+Kleidung & Körper|die Socken|le calze/i calzini|Le calze sono nel cassetto.|Die Socken sind in der Schublade.
+Kleidung & Körper|der Kopf|la testa|Mi fa male la testa.|Mein Kopf tut weh.
+Kleidung & Körper|die Hand|la mano|Alza la mano.|Heb die Hand.
+Kleidung & Körper|das Bein|la gamba|Mi fa male la gamba.|Mein Bein tut weh.
+Kleidung & Körper|der Fuss|il piede|Muovi il piede destro.|Bewege den rechten Fuss.
+Kleidung & Körper|die Augen|gli occhi|Chiudi gli occhi.|Schliess die Augen.
+Eigenschaften|gross (Körpergrösse)|alto|Mio padre è alto.|Mein Vater ist gross.
+Eigenschaften|klein|piccolo|Il cane è piccolo.|Der Hund ist klein.
+Eigenschaften|neu|nuovo|Il libro è nuovo.|Das Buch ist neu.
+Eigenschaften|alt (Gegenstand)|vecchio|Il tavolo è vecchio.|Der Tisch ist alt.
+Eigenschaften|schön|bello|Che bel giorno!|Was für ein schöner Tag!
+Eigenschaften|leicht (einfach)|facile/semplice|È facile capire.|Es ist leicht zu verstehen.
+Eigenschaften|schwierig|difficile|Il test è difficile.|Der Test ist schwierig.
+Eigenschaften|schnell|veloce/rapido|Il treno è veloce.|Der Zug ist schnell.
+Eigenschaften|langsam|lento|Il bus è lento.|Der Bus ist langsam.
+Eigenschaften|müde|stanco|Sono stanco.|Ich bin müde.
+Eigenschaften|wichtig|importante|È importante dormire.|Schlafen ist wichtig.
+Eigenschaften|gut (gut spielen)|bene|Giochi bene.|Du spielst gut.
+Eigenschaften|schlecht (schlecht spielen)|male|Oggi gioco male.|Heute spiele ich schlecht.
+Eigenschaften|besser (besser spielen)|meglio|Con queste scarpe gioco meglio.|Mit diesen Schuhen spiele ich besser.
+Eigenschaften|schlechter (schlechter spielen)|peggio|Oggi gioco peggio di ieri.|Heute spiele ich schlechter als gestern.
+Zeit|oft|spesso|Ci vediamo spesso.|Wir sehen uns oft.
+Zeit|manchmal|a volte/qualche volta|A volte corro.|Manchmal renne ich.
+Zeit|jeden Abend|ogni sera/tutte le sere|Leggo ogni sera.|Ich lese jeden Abend.
+Zeit|immer noch|ancora|Stai ancora studiando?|Lernst du immer noch?
+Zeit|schon (bereits)|già|Ho già finito.|Ich bin schon fertig.
+Fragen & Verbindungen|wer?|chi?|Chi viene?|Wer kommt?
+Fragen & Verbindungen|wo?|dove?|Dove abiti?|Wo wohnst du?
+Fragen & Verbindungen|wann?|quando?|Quando comincia la partita?|Wann beginnt das Spiel?
+Fragen & Verbindungen|warum?|perché?|Perché ridi?|Warum lachst du?
+Fragen & Verbindungen|wie viel?|quanto?|Quanto costa?|Wie viel kostet es?
+Fragen & Verbindungen|während (ich spiele)|mentre|Canto mentre gioco.|Ich singe, während ich spiele.
+Fragen & Verbindungen|bevor (ein Satz folgt)|prima che|Esci prima che piova.|Geh raus, bevor es regnet.
+Fragen & Verbindungen|nachdem|dopo che|Esco dopo che ho finito.|Ich gehe raus, nachdem ich fertig bin.
+Fragen & Verbindungen|weil|perché/dato che|Resto perché piove.|Ich bleibe, weil es regnet.
+Fragen & Verbindungen|aber|ma/però|È tardi, ma resto.|Es ist spät, aber ich bleibe.
+Sport & Freizeit|die Mannschaft|la squadra/il team|La squadra si allena.|Die Mannschaft trainiert.
+Sport & Freizeit|der Ball (beim Sport)|la palla/il pallone|Passami la palla!|Pass mir den Ball!
+Sport & Freizeit|das Spiel (Match)|la partita/il match|La partita inizia alle sei.|Das Spiel beginnt um sechs.
+Sport & Freizeit|der Spieler|il giocatore|Il giocatore salta.|Der Spieler springt.
+Sport & Freizeit|das Training|l’allenamento|Quando inizia l’allenamento?|Wann beginnt das Training?
+Sport & Freizeit|gewinnen (ein Spiel)|vincere|Vogliamo vincere.|Wir wollen gewinnen.
+Sport & Freizeit|verlieren (ein Spiel)|perdere|Odio perdere.|Ich hasse es zu verlieren.
+Sport & Freizeit|sich amüsieren|divertirsi|Ci siamo divertiti.|Wir haben uns amüsiert.
+Sport & Freizeit|das Klavier|il pianoforte|Suono il pianoforte.|Ich spiele Klavier.
+Sport & Freizeit|die Freizeit|il tempo libero|Cosa fai nel tempo libero?|Was machst du in der Freizeit?
+Familie|die Mutter|la madre/la mamma|Ecco la madre!|Da ist die Mutter!
+Familie|der Vater|il padre/il papà|Ecco il padre!|Da ist der Vater!
+Familie|der Bruder|il fratello|Ecco il fratello!|Da ist der Bruder!
+Familie|die Schwester|la sorella|Ecco la sorella!|Da ist die Schwester!
+Familie|der Sohn|il figlio|Ecco il figlio!|Da ist der Sohn!
+Familie|die Tochter|la figlia|Ecco la figlia!|Da ist die Tochter!
+Familie|die Grossmutter|la nonna|Ecco la nonna!|Da ist die Grossmutter!
+Familie|der Grossvater|il nonno|Ecco il nonno!|Da ist der Grossvater!
+Familie|der Onkel|lo zio|Ecco lo zio!|Da ist der Onkel!
+Familie|die Tante|la zia|Ecco la zia!|Da ist die Tante!
+Familie|der Cousin|il cugino|Ecco il cugino!|Da ist der Cousin!
+Familie|die Cousine|la cugina|Ecco la cugina!|Da ist die Cousine!
+Familie|das Kind (Junge)|il bambino|Ecco il bambino!|Da ist das Kind!
+Familie|das Mädchen|la ragazza/la bambina|Ecco la ragazza!|Da ist das Mädchen!
+Familie|der Junge|il ragazzo/il bambino|Ecco il ragazzo!|Da ist der Junge!
+Familie|der Mann|l’uomo|Ecco l’uomo!|Da ist der Mann!
+Familie|die Frau|la donna|Ecco la donna!|Da ist die Frau!
+Familie|die Familie|la famiglia|Ecco la famiglia!|Da ist die Familie!
+Familie|der Freund|l’amico|Ecco l’amico!|Da ist der Freund!
+Familie|die Freundin|l’amica|Ecco l’amica!|Da ist die Freundin!
+In der Stadt|die Post|la posta/l’ufficio postale|Dov’è la posta?|Wo ist die Post?
+In der Stadt|die Schule|la scuola|Dov’è la scuola?|Wo ist die Schule?
+In der Stadt|das Kino|il cinema|Dov’è il cinema?|Wo ist das Kino?
+In der Stadt|das Theater|il teatro|Dov’è il teatro?|Wo ist das Theater?
+In der Stadt|der Park|il parco|Dov’è il parco?|Wo ist der Park?
+In der Stadt|die Apotheke|la farmacia|Dov’è la farmacia?|Wo ist die Apotheke?
+In der Stadt|der Supermarkt|il supermercato|Dov’è il supermercato?|Wo ist der Supermarkt?
+In der Stadt|die Bäckerei|la panetteria/il panificio|Dov’è la panetteria?|Wo ist die Bäckerei?
+In der Stadt|das Restaurant|il ristorante|Dov’è il ristorante?|Wo ist das Restaurant?
+In der Stadt|das Hotel|l’albergo/l’hotel|Dov’è l’albergo?|Wo ist das Hotel?
+In der Stadt|der Markt|il mercato|Dov’è il mercato?|Wo ist der Markt?
+In der Stadt|die Bank (Geld)|la banca|Dov’è la banca?|Wo ist die Bank?
+In der Stadt|der Platz (Stadt)|la piazza|Dov’è la piazza?|Wo ist der Platz?
+In der Stadt|die Kirche|la chiesa|Dov’è la chiesa?|Wo ist die Kirche?
+In der Stadt|die Bibliothek|la biblioteca|Dov’è la biblioteca?|Wo ist die Bibliothek?
+In der Stadt|die Universität|l’università|Dov’è l’università?|Wo ist die Universität?
+In der Stadt|das Spital|l’ospedale|Dov’è l’ospedale?|Wo ist das Spital?
+In der Stadt|das Museum|il museo|Dov’è il museo?|Wo ist das Museum?
+In der Stadt|die Haltestelle|la fermata|Dov’è la fermata?|Wo ist die Haltestelle?
+In der Stadt|die Brücke|il ponte|Dov’è il ponte?|Wo ist die Brücke?
+Unterwegs|das Auto|la macchina/l’auto/l’automobile|Lì c’è la macchina.|Dort ist das Auto.
+Unterwegs|der Zug|il treno|Lì c’è il treno.|Dort ist der Zug.
+Unterwegs|das Velo|la bicicletta/la bici|Lì c’è la bicicletta.|Dort ist das Velo.
+Unterwegs|das Flugzeug|l’aereo|Lì c’è l’aereo.|Dort ist das Flugzeug.
+Unterwegs|das Schiff|la nave|Lì c’è la nave.|Dort ist das Schiff.
+Unterwegs|der Bus|l’autobus/il bus|Lì c’è l’autobus.|Dort ist der Bus.
+Unterwegs|das Tram|il tram|Lì c’è il tram.|Dort ist das Tram.
+Unterwegs|das Taxi|il taxi|Lì c’è il taxi.|Dort ist das Taxi.
+Unterwegs|das Motorrad|la moto/la motocicletta|Lì c’è la moto.|Dort ist das Motorrad.
+Unterwegs|die U-Bahn|la metropolitana/la metro|Lì c’è la metropolitana.|Dort ist die U-Bahn.
+Unterwegs|der Flughafen|l’aeroporto|Lì c’è l’aeroporto.|Dort ist der Flughafen.
+Unterwegs|der Hafen|il porto|Lì c’è il porto.|Dort ist der Hafen.
+Unterwegs|die Ampel|il semaforo|Lì c’è il semaforo.|Dort ist die Ampel.
+Unterwegs|der Parkplatz|il parcheggio|Lì c’è il parcheggio.|Dort ist der Parkplatz.
+Unterwegs|der Eingang|l’ingresso/l’entrata|Lì c’è l’ingresso.|Dort ist der Eingang.
+Unterwegs|der Ausgang|l’uscita|Lì c’è l’uscita.|Dort ist der Ausgang.
+Unterwegs|die Kreuzung|l’incrocio|Lì c’è l’incrocio.|Dort ist die Kreuzung.
+Unterwegs|das Zentrum|il centro|Lì c’è il centro.|Dort ist das Zentrum.
+Unterwegs|die Stadt|la città|Lì c’è la città.|Dort ist die Stadt.
+Unterwegs|das Dorf|il paese/il villaggio|Lì c’è il paese.|Dort ist das Dorf.
+Reisen|der Koffer|la valigia|Dov’è la valigia?|Wo ist der Koffer?
+Reisen|die Fahrkarte|il biglietto|Dov’è il biglietto?|Wo ist die Fahrkarte?
+Reisen|der Pass (Reise)|il passaporto|Dov’è il passaporto?|Wo ist der Pass?
+Reisen|der Rucksack|lo zaino|Dov’è lo zaino?|Wo ist der Rucksack?
+Reisen|die Tasche|la borsa|Dov’è la borsa?|Wo ist die Tasche?
+Reisen|der Regenschirm|l’ombrello|Dov’è l’ombrello?|Wo ist der Regenschirm?
+Reisen|der Stadtplan|la piantina/la mappa|Dov’è la piantina?|Wo ist der Stadtplan?
+Reisen|die Kamera|la macchina fotografica/la fotocamera|Dov’è la macchina fotografica?|Wo ist die Kamera?
+Reisen|der Sitzplatz|il posto a sedere/il posto|Dov’è il posto a sedere?|Wo ist der Sitzplatz?
+Reisen|der Aufzug|l’ascensore|Dov’è l’ascensore?|Wo ist der Aufzug?
+Reisen|das Gleis|il binario|Dov’è il binario?|Wo ist das Gleis?
+Reisen|die Grenze|il confine/la frontiera|Dov’è il confine?|Wo ist die Grenze?
+Reisen|die Insel|l’isola|Dov’è l’isola?|Wo ist die Insel?
+Reisen|der Strand|la spiaggia|Dov’è la spiaggia?|Wo ist der Strand?
+Reisen|der See|il lago|Dov’è il lago?|Wo ist der See?
+Reisen|das Meer|il mare|Dov’è il mare?|Wo ist das Meer?
+Reisen|der Fluss|il fiume|Dov’è il fiume?|Wo ist der Fluss?
+Reisen|der Berg|la montagna/il monte|Dov’è la montagna?|Wo ist der Berg?
+Reisen|der Wald|il bosco/la foresta|Dov’è il bosco?|Wo ist der Wald?
+Reisen|der Weg (Pfad)|il sentiero|Dov’è il sentiero?|Wo ist der Weg?
+Zuhause|der Garten|il giardino|Qui c’è il giardino.|Hier ist der Garten.
+Zuhause|der Balkon|il balcone|Qui c’è il balcone.|Hier ist der Balkon.
+Zuhause|das Bad|il bagno|Qui c’è il bagno.|Hier ist das Bad.
+Zuhause|die Dusche|la doccia|Qui c’è la doccia.|Hier ist die Dusche.
+Zuhause|das Wohnzimmer|il soggiorno/il salotto|Qui c’è il soggiorno.|Hier ist das Wohnzimmer.
+Zuhause|das Schlafzimmer|la camera da letto|Qui c’è la camera da letto.|Hier ist das Schlafzimmer.
+Zuhause|die Treppe|la scala|Qui c’è la scala.|Hier ist die Treppe.
+Zuhause|das Dach|il tetto|Qui c’è il tetto.|Hier ist das Dach.
+Zuhause|der Boden (im Haus)|il pavimento|Qui c’è il pavimento.|Hier ist der Boden.
+Zuhause|die Wand|la parete/il muro|Qui c’è la parete.|Hier ist die Wand.
+Zuhause|der Stuhl|la sedia|Qui c’è la sedia.|Hier ist der Stuhl.
+Zuhause|das Sofa|il divano|Qui c’è il divano.|Hier ist das Sofa.
+Zuhause|der Schrank|l’armadio|Qui c’è l’armadio.|Hier ist der Schrank.
+Zuhause|das Regalbrett|il ripiano/la mensola|Qui c’è il ripiano.|Hier ist das Regalbrett.
+Zuhause|die Lampe|la lampada|Qui c’è la lampada.|Hier ist die Lampe.
+Zuhause|der Spiegel|lo specchio|Qui c’è lo specchio.|Hier ist der Spiegel.
+Zuhause|der Kühlschrank|il frigorifero/il frigo|Qui c’è il frigorifero.|Hier ist der Kühlschrank.
+Zuhause|der Backofen|il forno|Qui c’è il forno.|Hier ist der Backofen.
+Zuhause|die Waschmaschine|la lavatrice|Qui c’è la lavatrice.|Hier ist die Waschmaschine.
+Zuhause|die Wohnung|l’appartamento|Qui c’è l’appartamento.|Hier ist die Wohnung.
+Am Tisch|das Glas|il bicchiere|Puoi portare il bicchiere?|Kannst du das Glas bringen?
+Am Tisch|die Tasse|la tazza|Puoi portare la tazza?|Kannst du die Tasse bringen?
+Am Tisch|der Teller|il piatto|Puoi portare il piatto?|Kannst du der Teller bringen?
+Am Tisch|die Gabel|la forchetta|Puoi portare la forchetta?|Kannst du die Gabel bringen?
+Am Tisch|das Messer|il coltello|Puoi portare il coltello?|Kannst du das Messer bringen?
+Am Tisch|der Löffel|il cucchiaio|Puoi portare il cucchiaio?|Kannst du der Löffel bringen?
+Am Tisch|die Flasche|la bottiglia|Puoi portare la bottiglia?|Kannst du die Flasche bringen?
+Am Tisch|die Serviette|il tovagliolo|Puoi portare il tovagliolo?|Kannst du die Serviette bringen?
+Am Tisch|das Salz|il sale|Puoi portare il sale?|Kannst du das Salz bringen?
+Am Tisch|der Pfeffer|il pepe|Puoi portare il pepe?|Kannst du der Pfeffer bringen?
+Am Tisch|das Öl|l’olio|Puoi portare l’olio?|Kannst du das Öl bringen?
+Am Tisch|der Zucker|lo zucchero|Puoi portare lo zucchero?|Kannst du der Zucker bringen?
+Am Tisch|die Butter|il burro|Puoi portare il burro?|Kannst du die Butter bringen?
+Am Tisch|der Käse|il formaggio|Puoi portare il formaggio?|Kannst du der Käse bringen?
+Am Tisch|der Reis|il riso|Puoi portare il riso?|Kannst du der Reis bringen?
+Am Tisch|der Salat|l’insalata|Puoi portare l’insalata?|Kannst du der Salat bringen?
+Am Tisch|die Suppe|la zuppa/la minestra|Puoi portare la zuppa?|Kannst du die Suppe bringen?
+Am Tisch|das Fleisch|la carne|Puoi portare la carne?|Kannst du das Fleisch bringen?
+Am Tisch|der Fisch|il pesce|Puoi portare il pesce?|Kannst du der Fisch bringen?
+Am Tisch|das Ei|l’uovo|Puoi portare l’uovo?|Kannst du das Ei bringen?
+Essen|die Milch|il latte|Mi piace il latte.|Ich mag die Milch.
+Essen|der Kaffee|il caffè|Mi piace il caffè.|Ich mag der Kaffee.
+Essen|der Tee|il tè|Mi piace il tè.|Ich mag der Tee.
+Essen|der Fruchtsaft|il succo di frutta/il succo|Mi piace il succo di frutta.|Ich mag der Fruchtsaft.
+Essen|die Schokolade|il cioccolato/la cioccolata|Mi piace il cioccolato.|Ich mag die Schokolade.
+Essen|die Glace|il gelato|Mi piace il gelato.|Ich mag die Glace.
+Essen|der Kuchen|la torta|Mi piace la torta.|Ich mag der Kuchen.
+Essen|die Pizza|la pizza|Mi piace la pizza.|Ich mag die Pizza.
+Essen|das Poulet|il pollo|Mi piace il pollo.|Ich mag das Poulet.
+Essen|der Schinken|il prosciutto|Mi piace il prosciutto.|Ich mag der Schinken.
+Essen|das Gemüse|la verdura|Mi piace la verdura.|Ich mag das Gemüse.
+Essen|das Obst|la frutta|Mi piace la frutta.|Ich mag das Obst.
+Essen|die Orange (Frucht)|l’arancia|Mi piace l’arancia.|Ich mag die Orange.
+Essen|die Banane|la banana|Mi piace la banana.|Ich mag die Banane.
+Essen|die Birne|la pera|Mi piace la pera.|Ich mag die Birne.
+Essen|die Zitrone|il limone|Mi piace il limone.|Ich mag die Zitrone.
+Essen|die Erdbeere|la fragola|Mi piace la fragola.|Ich mag die Erdbeere.
+Essen|die Tomate|il pomodoro|Mi piace il pomodoro.|Ich mag die Tomate.
+Essen|die Kartoffel|la patata|Mi piace la patata.|Ich mag die Kartoffel.
+Essen|die Karotte|la carota|Mi piace la carota.|Ich mag die Karotte.
+Schule|das Buch|il libro|Dov’è il libro?|Wo ist das Buch?
+Schule|das Wörterbuch|il dizionario/il vocabolario|Dov’è il dizionario?|Wo ist das Wörterbuch?
+Schule|der Bleistift|la matita|Dov’è la matita?|Wo ist der Bleistift?
+Schule|der Kugelschreiber|la penna a sfera/la penna|Dov’è la penna a sfera?|Wo ist der Kugelschreiber?
+Schule|der Radiergummi|la gomma/la gomma da cancellare|Dov’è la gomma?|Wo ist der Radiergummi?
+Schule|das Lineal|il righello|Dov’è il righello?|Wo ist das Lineal?
+Schule|das Blatt Papier|il foglio di carta/il foglio|Dov’è il foglio di carta?|Wo ist das Blatt Papier?
+Schule|das Notizbuch|il taccuino/il quaderno|Dov’è il taccuino?|Wo ist das Heft für Notizen?
+Schule|die Seite im Buch|la pagina|Dov’è la pagina?|Wo ist die Seite im Buch?
+Schule|das Kapitel|il capitolo|Dov’è il capitolo?|Wo ist das Kapitel?
+Schule|die Übung|l’esercizio|Dov’è l’esercizio?|Wo ist die Übung?
+Schule|die Lösung|la soluzione|Dov’è la soluzione?|Wo ist die Lösung?
+Schule|der Satz (Sprache)|la frase|Dov’è la frase?|Wo ist der Satz?
+Schule|das Wort|la parola|Dov’è la parola?|Wo ist das Wort?
+Schule|der Text|il testo|Dov’è il testo?|Wo ist der Text?
+Schule|die Tafel|la lavagna|Dov’è la lavagna?|Wo ist die Tafel?
+Schule|das Klassenzimmer|l’aula|Dov’è l’aula?|Wo ist das Klassenzimmer?
+Schule|der Lehrer|l’insegnante/il professore/il maestro|Dov’è l’insegnante?|Wo ist der Lehrer?
+Schule|die Schülerin|la studentessa/l’alunna|Dov’è la studentessa?|Wo ist die Schülerin?
+Schule|der Schreibtisch|la scrivania|Dov’è la scrivania?|Wo ist der Schreibtisch?
+Kleidung & Körper|der Arm|il braccio|Alza il braccio.|Heb den Arm.
+Kleidung & Körper|der Finger|il dito|Indica la porta con il dito.|Zeig mit dem Finger auf die Tür.
+Kleidung & Körper|das Knie|il ginocchio|Mi fa male il ginocchio.|Mein Knie tut weh.
+Kleidung & Körper|die Schulter|la spalla|Mi tocca la spalla.|Er berührt meine Schulter.
+Kleidung & Körper|der Rücken|la schiena|Mi fa male la schiena.|Mein Rücken tut weh.
+Kleidung & Körper|der Bauch|la pancia/il ventre|Mi fa male la pancia.|Mein Bauch tut weh.
+Kleidung & Körper|der Mund|la bocca|Apri la bocca.|Mach den Mund auf.
+Kleidung & Körper|das Ohr|l’orecchio|Mi fa male l’orecchio.|Mein Ohr tut weh.
+Kleidung & Körper|der Zahn|il dente|Mi fa male il dente.|Mein Zahn tut weh.
+Kleidung & Körper|die Nase|il naso|Ho il naso chiuso.|Meine Nase ist verstopft.
+Kleidung & Körper|das Gesicht|il viso/la faccia|Mi lavo il viso.|Ich wasche mein Gesicht.
+Kleidung & Körper|das Herz|il cuore|Il cuore batte forte.|Das Herz schlägt heftig.
+Kleidung & Körper|der Pullover|il maglione/la maglia|Dov’è il maglione?|Wo ist der Pullover?
+Kleidung & Körper|das Hemd|la camicia|Dov’è la camicia?|Wo ist das Hemd?
+Kleidung & Körper|der Rock|la gonna|Dov’è la gonna?|Wo ist der Rock?
+Kleidung & Körper|das Kleid|il vestito/l’abito|Dov’è il vestito?|Wo ist das Kleid?
+Kleidung & Körper|der Mantel|il cappotto|Dov’è il cappotto?|Wo ist der Mantel?
+Kleidung & Körper|der Hut|il cappello|Dov’è il cappello?|Wo ist der Hut?
+Kleidung & Körper|der Schal|la sciarpa|Dov’è la sciarpa?|Wo ist der Schal?
+Kleidung & Körper|der Gürtel|la cintura|Dov’è la cintura?|Wo ist der Gürtel?
+Sport & Freizeit|die Sporthalle|la palestra/il palazzetto|Ecco la palestra.|Hier ist die Sporthalle.
+Sport & Freizeit|der Trainer|l’allenatore|Ecco l’allenatore.|Hier ist der Trainer.
+Sport & Freizeit|die Spielerin|la giocatrice|Ecco la giocatrice.|Hier ist die Spielerin.
+Sport & Freizeit|der Schiedsrichter|l’arbitro|Ecco l’arbitro.|Hier ist der Schiedsrichter.
+Sport & Freizeit|der Korb|il canestro/il cesto|Ecco il canestro.|Hier ist der Korb.
+Sport & Freizeit|das Spielfeld|il campo da gioco/il campo|Ecco il campo da gioco.|Hier ist das Spielfeld.
+Sport & Freizeit|der Punkt|il punto|Ecco il punto.|Hier ist der Punkt.
+Sport & Freizeit|das Ergebnis|il risultato|Ecco il risultato.|Hier ist das Ergebnis.
+Sport & Freizeit|das Stadion|lo stadio|Ecco lo stadio.|Hier ist das Stadion.
+Sport & Freizeit|das Schwimmbad|la piscina|Ecco la piscina.|Hier ist das Schwimmbad.
+Sport & Freizeit|die Gitarre|la chitarra|Ecco la chitarra.|Hier ist die Gitarre.
+Sport & Freizeit|das Lied|la canzone|Ecco la canzone.|Hier ist das Lied.
+Sport & Freizeit|die Musik|la musica|Ecco la musica.|Hier ist die Musik.
+Sport & Freizeit|der Film|il film|Ecco il film.|Hier ist der Film.
+Sport & Freizeit|das Foto|la foto/la fotografia|Ecco la foto.|Hier ist das Foto.
+Sport & Freizeit|die Zeitung|il giornale|Ecco il giornale.|Hier ist die Zeitung.
+Sport & Freizeit|das Handy|il cellulare/il telefonino/lo smartphone|Ecco il cellulare.|Hier ist das Handy.
+Sport & Freizeit|der Computer|il computer|Ecco il computer.|Hier ist der Computer.
+Sport & Freizeit|das Geschenk|il regalo/il dono|Ecco il regalo.|Hier ist das Geschenk.
+Sport & Freizeit|die Eintrittskarte|il biglietto/il biglietto d’ingresso|Ecco il biglietto.|Hier ist die Eintrittskarte.
+Verben|lesen|leggere|Mi piace leggere.|Ich mag es, zu lesen.
+Verben|schreiben|scrivere|Mi piace scrivere.|Ich mag es, zu schreiben.
+Verben|lernen (für die Schule)|studiare|Mi piace studiare.|Ich mag es, zu lernen.
+Verben|sprechen|parlare|Mi piace parlare.|Ich mag es, zu sprechen.
+Verben|zuhören|ascoltare|Mi piace ascoltare la musica.|Ich höre gern Musik.
+Verben|fragen|chiedere/domandare|Mi piace chiedere.|Ich mag es, zu fragen.
+Verben|antworten|rispondere|Mi piace rispondere.|Ich mag es, zu antworten.
+Verben|helfen|aiutare|Mi piace aiutare.|Ich mag es, zu helfen.
+Verben|erzählen|raccontare|Mi piace raccontare.|Ich mag es, zu erzählen.
+Verben|lachen|ridere|Mi piace ridere.|Ich mag es, zu lachen.
+Verben|singen|cantare|Mi piace cantare.|Ich mag es, zu singen.
+Verben|tanzen|ballare/danzare|Mi piace ballare.|Ich mag es, zu tanzen.
+Verben|zeichnen|disegnare|Mi piace disegnare.|Ich mag es, zu zeichnen.
+Verben|reisen|viaggiare|Mi piace viaggiare.|Ich mag es, zu reisen.
+Verben|schwimmen|nuotare|Mi piace nuotare.|Ich mag es, zu schwimmen.
+Verben|rennen|correre|Mi piace correre.|Ich mag es, zu rennen.
+Verben|springen|saltare|Mi piace saltare.|Ich mag es, zu springen.
+Verben|spielen (Sport)|giocare|Mi piace giocare.|Ich mag es, zu spielen.
+Verben|spielen (Instrument)|suonare|Mi piace suonare.|Ich mag es, zu spielen.
+Verben|kochen|cucinare|Mi piace cucinare.|Ich mag es, zu kochen.
+Verben|essen|mangiare|Voglio mangiare una pizza.|Ich möchte eine Pizza essen.
+Verben|trinken|bere|Voglio bere.|Ich möchte trinken.
+Verben|schlafen|dormire|Voglio dormire.|Ich möchte schlafen.
+Verben|arbeiten|lavorare|Voglio lavorare.|Ich möchte arbeiten.
+Verben|suchen|cercare|Voglio cercare.|Ich möchte suchen.
+Verben|kaufen|comprare/acquistare|Voglio comprare.|Ich möchte kaufen.
+Verben|verkaufen|vendere|Voglio vendere.|Ich möchte verkaufen.
+Verben|bezahlen|pagare|Voglio pagare.|Ich möchte bezahlen.
+Verben|bestellen (im Restaurant)|ordinare|Voglio ordinare.|Ich möchte bestellen.
+Verben|beginnen|cominciare/iniziare|Voglio cominciare.|Ich möchte beginnen.
+Verben|aufhören|smettere/finire|Voglio smettere.|Ich möchte aufhören.
+Verben|bleiben|restare/rimanere|Voglio restare.|Ich möchte bleiben.
+Verben|abfahren|partire|Voglio partire.|Ich möchte abfahren.
+Verben|ankommen|arrivare|Voglio arrivare.|Ich möchte ankommen.
+Verben|hinausgehen|uscire|Voglio uscire.|Ich möchte hinausgehen.
+Verben|hineingehen|entrare|Voglio entrare.|Ich möchte hineingehen.
+Verben|verstehen|capire/comprendere|Voglio capire.|Ich möchte verstehen.
+Verben|etwas lernen|imparare qualcosa|Voglio imparare qualcosa.|Ich möchte etwas lernen.
+Verben|wählen (aussuchen)|scegliere|Voglio scegliere.|Ich möchte wählen.
+Verben|anrufen|telefonare/chiamare|Voglio telefonare.|Ich möchte anrufen.
+Verben|öffnen|aprire|Puoi aprire la porta?|Kannst du die Tür öffnen?
+Verben|schliessen|chiudere|Puoi chiudere la finestra?|Kannst du das Fenster schliessen?
+Verben|bringen|portare|Puoi portare il pane?|Kannst du das Brot bringen?
+Verben|schicken|mandare/inviare|Puoi mandare il messaggio?|Kannst du die Nachricht schicken?
+Verben|wiederholen|ripetere|Puoi ripetere?|Kannst du wiederholen?
+Verben|zeigen|mostrare/far vedere|Puoi mostrare il biglietto?|Kannst du die Fahrkarte zeigen?
+Verben|wechseln|cambiare|Puoi cambiare posto?|Kannst du den Platz wechseln?
+Verben|aufhören zu reden|smettere di parlare|Puoi smettere di parlare?|Kannst du aufhören zu reden?
+Verben|langsam sprechen|parlare lentamente/parlare piano|Puoi parlare lentamente?|Kannst du langsam sprechen?
+Verben|weitergehen|continuare a camminare/proseguire|Puoi continuare a camminare?|Kannst du weitergehen?
+Verben|das Licht einschalten|accendere la luce|Puoi accendere la luce?|Kannst du das Licht einschalten?
+Verben|das Licht ausschalten|spegnere la luce|Puoi spegnere la luce?|Kannst du das Licht ausschalten?
+Verben|das Zimmer aufräumen|riordinare la camera/mettere in ordine la stanza|Puoi riordinare la camera?|Kannst du das Zimmer aufräumen?
+Verben|dir die Hände waschen|lavarti le mani|Puoi lavarti le mani?|Kannst du dir die Hände waschen?
+Verben|aufstehen (nach «puoi»)|alzarti|Puoi alzarti?|Kannst du aufstehen?
+Verben|dich setzen|sederti|Puoi sederti?|Kannst du dich setzen?
+Verben|dich beeilen|sbrigarti/fare in fretta|Puoi sbrigarti?|Kannst du dich beeilen?
+Verben|uns helfen|aiutarci|Puoi aiutarci?|Kannst du uns helfen?
+Verben|mich abholen|venire a prendermi|Puoi venire a prendermi?|Kannst du mich abholen?
+Verben|mir sagen|dirmi|Puoi dirmi come si fa?|Kannst du mir sagen, wie das geht?
+Eigenschaften|glücklich|felice/contento|Il ragazzo è felice.|Der Junge ist glücklich.
+Eigenschaften|traurig|triste|Il ragazzo è triste.|Der Junge ist traurig.
+Eigenschaften|hungrig|affamato|Il ragazzo è affamato.|Der Junge ist hungrig.
+Eigenschaften|durstig|assetato|Il ragazzo è assetato.|Der Junge ist durstig.
+Eigenschaften|jung|giovane|Il ragazzo è giovane.|Der Junge ist jung.
+Eigenschaften|freundlich|gentile/amichevole|Il ragazzo è gentile.|Der Junge ist freundlich.
+Eigenschaften|nett (sympathisch)|simpatico|Il ragazzo è simpatico.|Der Junge ist nett.
+Eigenschaften|lustig|divertente/buffo|Il ragazzo è divertente.|Der Junge ist lustig.
+Eigenschaften|ruhig|tranquillo/calmo|Il ragazzo è tranquillo.|Der Junge ist ruhig.
+Eigenschaften|nervös|nervoso|Il ragazzo è nervoso.|Der Junge ist nervös.
+Eigenschaften|wütend|arrabbiato/furioso|Il ragazzo è arrabbiato.|Der Junge ist wütend.
+Eigenschaften|krank|malato|Il ragazzo è malato.|Der Junge ist krank.
+Eigenschaften|gesund|sano|Il ragazzo è sano.|Der Junge ist gesund.
+Eigenschaften|stark|forte|Il ragazzo è forte.|Der Junge ist stark.
+Eigenschaften|schwach|debole|Il ragazzo è debole.|Der Junge ist schwach.
+Eigenschaften|bereit|pronto|Il ragazzo è pronto.|Der Junge ist bereit.
+Eigenschaften|allein|solo|Il ragazzo è solo.|Der Junge ist allein.
+Eigenschaften|beschäftigt|occupato/impegnato|Il ragazzo è occupato.|Der Junge ist beschäftigt.
+Eigenschaften|pünktlich|puntuale|Il ragazzo è puntuale.|Der Junge ist pünktlich.
+Eigenschaften|vorsichtig|prudente/cauto|Il ragazzo è prudente.|Der Junge ist vorsichtig.
+Eigenschaften|rot|rosso|Il cappotto è rosso.|Der Mantel ist rot.
+Eigenschaften|blau|blu/azzurro|Il cappotto è blu.|Der Mantel ist blau.
+Eigenschaften|grün|verde|Il cappotto è verde.|Der Mantel ist grün.
+Eigenschaften|schwarz|nero|Il cappotto è nero.|Der Mantel ist schwarz.
+Eigenschaften|weiss|bianco|Il cappotto è bianco.|Der Mantel ist weiss.
+Eigenschaften|gelb|giallo|Il cappotto è giallo.|Der Mantel ist gelb.
+Eigenschaften|grau|grigio|Il cappotto è grigio.|Der Mantel ist grau.
+Eigenschaften|braun|marrone|Il cappotto è marrone.|Der Mantel ist braun.
+Eigenschaften|lang|lungo|Il cappotto è lungo.|Der Mantel ist lang.
+Eigenschaften|kurz|corto/breve|Il cappotto è corto.|Der Mantel ist kurz.
+Eigenschaften|weit (Kleidung)|largo/ampio|Il cappotto è largo.|Der Mantel ist weit.
+Eigenschaften|eng|stretto|Il cappotto è stretto.|Der Mantel ist eng.
+Eigenschaften|teuer|caro/costoso|Il cappotto è caro.|Der Mantel ist teuer.
+Eigenschaften|billig|economico/a buon mercato|Il cappotto è economico.|Der Mantel ist billig.
+Eigenschaften|sauber|pulito|Il cappotto è pulito.|Der Mantel ist sauber.
+Eigenschaften|schmutzig|sporco|Il cappotto è sporco.|Der Mantel ist schmutzig.
+Eigenschaften|schwer (Gewicht)|pesante|Il cappotto è pesante.|Der Mantel ist schwer.
+Eigenschaften|leicht (Gewicht)|leggero|Il cappotto è leggero.|Der Mantel ist leicht.
+Eigenschaften|bequem|comodo|Il cappotto è comodo.|Der Mantel ist bequem.
+Eigenschaften|warm|caldo|Il cappotto è caldo.|Der Mantel ist warm.
+Zahlen|zwei|due|Ho due euro.|Ich habe zwei Euro.
+Zahlen|drei|tre|Ho tre euro.|Ich habe drei Euro.
+Zahlen|vier|quattro|Ho quattro euro.|Ich habe vier Euro.
+Zahlen|fünf|cinque|Ho cinque euro.|Ich habe fünf Euro.
+Zahlen|sechs|sei|Ho sei euro.|Ich habe sechs Euro.
+Zahlen|sieben|sette|Ho sette euro.|Ich habe sieben Euro.
+Zahlen|acht|otto|Ho otto euro.|Ich habe acht Euro.
+Zahlen|neun|nove|Ho nove euro.|Ich habe neun Euro.
+Zahlen|zehn|dieci|Ho dieci euro.|Ich habe zehn Euro.
+Zahlen|elf|undici|Ho undici euro.|Ich habe elf Euro.
+Zahlen|zwölf|dodici|Ho dodici euro.|Ich habe zwölf Euro.
+Zahlen|dreizehn|tredici|Ho tredici euro.|Ich habe dreizehn Euro.
+Zahlen|vierzehn|quattordici|Ho quattordici euro.|Ich habe vierzehn Euro.
+Zahlen|fünfzehn|quindici|Ho quindici euro.|Ich habe fünfzehn Euro.
+Zahlen|sechzehn|sedici|Ho sedici euro.|Ich habe sechzehn Euro.
+Zahlen|siebzehn|diciassette|Ho diciassette euro.|Ich habe siebzehn Euro.
+Zahlen|achtzehn|diciotto|Ho diciotto euro.|Ich habe achtzehn Euro.
+Zahlen|neunzehn|diciannove|Ho diciannove euro.|Ich habe neunzehn Euro.
+Zahlen|zwanzig|venti|Ho venti euro.|Ich habe zwanzig Euro.
+Zahlen|hundert|cento|Ho cento euro.|Ich habe hundert Euro.
+Kalender|am Montag|lunedì|Ci vediamo lunedì!|Wir sehen uns am Montag!
+Kalender|am Dienstag|martedì|Ci vediamo martedì!|Wir sehen uns am Dienstag!
+Kalender|am Mittwoch|mercoledì|Ci vediamo mercoledì!|Wir sehen uns am Mittwoch!
+Kalender|am Donnerstag|giovedì|Ci vediamo giovedì!|Wir sehen uns am Donnerstag!
+Kalender|am Freitag|venerdì|Ci vediamo venerdì!|Wir sehen uns am Freitag!
+Kalender|am Samstag|sabato|Ci vediamo sabato!|Wir sehen uns am Samstag!
+Kalender|am Sonntag|domenica|Ci vediamo domenica!|Wir sehen uns am Sonntag!
+Kalender|im Januar|a gennaio/in gennaio|Ci vediamo a gennaio!|Wir sehen uns im Januar!
+Kalender|im Februar|a febbraio/in febbraio|Ci vediamo a febbraio!|Wir sehen uns im Februar!
+Kalender|im März|a marzo/in marzo|Ci vediamo a marzo!|Wir sehen uns im März!
+Kalender|im April|ad aprile/a aprile/in aprile|Ci vediamo ad aprile!|Wir sehen uns im April!
+Kalender|im Mai|a maggio/in maggio|Ci vediamo a maggio!|Wir sehen uns im Mai!
+Kalender|im Juni|a giugno/in giugno|Ci vediamo a giugno!|Wir sehen uns im Juni!
+Kalender|im Juli|a luglio/in luglio|Ci vediamo a luglio!|Wir sehen uns im Juli!
+Kalender|im August|ad agosto/a agosto/in agosto|Ci vediamo ad agosto!|Wir sehen uns im August!
+Kalender|im September|a settembre/in settembre|Ci vediamo a settembre!|Wir sehen uns im September!
+Kalender|im Oktober|a ottobre/in ottobre|Ci vediamo a ottobre!|Wir sehen uns im Oktober!
+Kalender|im November|a novembre/in novembre|Ci vediamo a novembre!|Wir sehen uns im November!
+Kalender|im Dezember|a dicembre/in dicembre|Ci vediamo a dicembre!|Wir sehen uns im Dezember!
+Kalender|übermorgen|dopodomani|Ci vediamo dopodomani!|Wir sehen uns übermorgen!
+Zeit|heute Abend|stasera/questa sera|Lavoro stasera.|Ich arbeite heute Abend.
+Zeit|heute Morgen|stamattina/questa mattina|Lavoro stamattina.|Ich arbeite heute Morgen.
+Zeit|morgen früh|domani mattina/domattina|Lavoro domani mattina.|Ich arbeite morgen früh.
+Zeit|heute Nachmittag|oggi pomeriggio/questo pomeriggio|Lavoro oggi pomeriggio.|Ich arbeite heute Nachmittag.
+Zeit|jede Woche|ogni settimana/tutte le settimane|Lavoro ogni settimana.|Ich arbeite jede Woche.
+Zeit|jeden Tag|ogni giorno/tutti i giorni|Lavoro ogni giorno.|Ich arbeite jeden Tag.
+Zeit|jedes Jahr|ogni anno/tutti gli anni|Lavoro ogni anno.|Ich arbeite jedes Jahr.
+Zeit|jeden Monat|ogni mese/tutti i mesi|Lavoro ogni mese.|Ich arbeite jeden Monat.
+Zeit|morgens|di mattina/la mattina/al mattino|Lavoro di mattina.|Ich arbeite morgens.
+Zeit|nachts|di notte|Lavoro di notte.|Ich arbeite nachts.
+Zeit|am Wochenende|nel fine settimana/nel weekend|Lavoro nel fine settimana.|Ich arbeite am Wochenende.
+Zeit|um acht Uhr|alle otto|Lavoro alle otto.|Ich arbeite um acht Uhr.
+Zeit|um ein Uhr|all’una|Lavoro all’una.|Ich arbeite um ein Uhr.
+Zeit|um Mitternacht|a mezzanotte|Lavoro a mezzanotte.|Ich arbeite um Mitternacht.
+Zeit|um Mittag|a mezzogiorno|Lavoro a mezzogiorno.|Ich arbeite um Mittag.
+Zeit|von Montag bis Freitag|dal lunedì al venerdì/da lunedì a venerdì|Lavoro dal lunedì al venerdì.|Ich arbeite von Montag bis Freitag.
+Zeit|zweimal pro Woche|due volte alla settimana/due volte a settimana|Lavoro due volte alla settimana.|Ich arbeite zweimal pro Woche.
+Zeit|selten|raramente/di rado|Lavoro raramente.|Ich arbeite selten.
+Zeit|immer|sempre|Lavoro sempre.|Ich arbeite immer.
+Zeit|manchmal abends|a volte la sera/qualche volta la sera|Lavoro a volte la sera.|Ich arbeite manchmal abends.
+Orientierung|links|a sinistra|Gira a sinistra.|Bieg links ab.
+Orientierung|rechts|a destra|Gira a destra.|Bieg rechts ab.
+Orientierung|geradeaus|sempre dritto/dritto|Vai sempre dritto.|Geh geradeaus.
+Orientierung|hier|qui/qua|Vieni qui!|Komm her!
+Orientierung|dort|lì/là|Sono lì.|Sie sind dort.
+Orientierung|oben|sopra/su/in alto|Guarda in alto.|Schau nach oben.
+Orientierung|unten|sotto/giù/in basso|Guarda in basso.|Schau nach unten.
+Orientierung|neben|accanto a/vicino a/di fianco a|Abito accanto a te.|Ich wohne neben dir.
+Orientierung|vor (räumlich)|davanti a|Sono davanti a casa.|Ich bin vor dem Haus.
+Orientierung|hinter|dietro/dietro a|Il gatto è dietro la porta.|Die Katze ist hinter der Tür.
+Orientierung|zwischen|tra/fra|Siediti tra noi.|Setz dich zwischen uns.
+Orientierung|ohne|senza|Un tè senza zucchero.|Ein Tee ohne Zucker.
+Orientierung|mit|con|Vieni con me?|Kommst du mit mir?
+Orientierung|für|per|Questo è per te.|Das ist für dich.
+Orientierung|zu Hause|a casa|Resto a casa.|Ich bleibe zu Hause.
+Orientierung|weit weg|lontano|Abita lontano.|Er wohnt weit weg.
+Orientierung|in der Nähe|vicino/nelle vicinanze/qui vicino|Abito qui vicino.|Ich wohne hier in der Nähe.
+Orientierung|drinnen|dentro|Aspetto dentro.|Ich warte drinnen.
+Orientierung|draussen|fuori|Giochiamo fuori.|Wir spielen draussen.
+Orientierung|überall|dappertutto/ovunque|Ti ho cercato ovunque.|Ich habe dich überall gesucht.
+Gespräch|Guten Tag|buongiorno/buon giorno|Buongiorno a tutti!|Guten Tag zusammen!
+Gespräch|Guten Abend|buonasera/buona sera|Buonasera, signora!|Guten Abend, meine Dame!
+Gespräch|Gute Nacht|buonanotte/buona notte|Buonanotte, papà!|Gute Nacht, Papa!
+Gespräch|Auf Wiedersehen|arrivederci/arrivederla|Arrivederci a tutti!|Auf Wiedersehen zusammen!
+Gespräch|bitte (bei einer Bitte)|per favore/per piacere/per cortesia|Acqua, per favore.|Wasser, bitte.
+Gespräch|vielen Dank|grazie mille/mille grazie/molte grazie|Grazie mille per tutto.|Vielen Dank für alles.
+Gespräch|gern geschehen|prego/di niente/di nulla/figurati|Prego, è un piacere.|Gern geschehen, es freut mich.
+Gespräch|Entschuldigung (du)|scusa/scusami|Scusa, che ore sono?|Entschuldigung, wie spät ist es?
+Gespräch|Es tut mir leid.|mi dispiace/mi spiace|Mi dispiace molto.|Es tut mir sehr leid.
+Gespräch|Wie geht es dir?|come stai/come va|Ciao, come stai?|Hallo, wie geht es dir?
+Gespräch|Wie heisst du?|come ti chiami|E tu, come ti chiami?|Und wie heisst du?
+Gespräch|Ich weiss es nicht.|non lo so/non so|Non lo so ancora.|Ich weiss es noch nicht.
+Gespräch|vielleicht|forse/magari|Forse viene domani.|Vielleicht kommt er morgen.
+Gespräch|auch|anche/pure|Vengo anch’io.|Ich komme auch.
+Gespräch|nur|solo/soltanto|Ho solo un minuto.|Ich habe nur eine Minute.
+Gespräch|zusammen|insieme|Andiamo insieme?|Gehen wir zusammen?
+Gespräch|deshalb|perciò/quindi/per questo|Piove, perciò resto a casa.|Es regnet, deshalb bleibe ich zu Hause.
+Gespräch|trotzdem|comunque/tuttavia/lo stesso/ciononostante|Piove, ma esco lo stesso.|Es regnet, trotzdem gehe ich raus.
+Gespräch|einige Freunde|alcuni amici/qualche amico|Vedo alcuni amici.|Ich treffe einige Freunde.
+Gespräch|ein paar Abende|qualche sera/alcune sere|Qualche sera leggo.|An manchen Abenden lese ich.`.split('\n').map((row,index)=>{
+ const [group,de,answers,example,translation]=row.split('|')
+ return {id:index+1,group,de,answers:answers.split('/'),example,translation}
+})
+const vocabIntervals=[1,3,7,14,30]
+const vocabDay=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'})
+const vocabForm=s=>s.toLowerCase().normalize('NFC').trim().replace(/[’‘ʼ`´]/g,"'").replace(/[.!?…]+$/,'').replace(/\s+/g,' ').replace(/\s*'\s*/g,"'").trim()
+function vocabGrade(card,raw){
+ const answer=vocabForm(raw),options=card.answers.map(vocabForm)
+ if(!answer)return 'skip'
+ if(options.includes(answer))return 'yes'
+ const stem=s=>s.replace(/^(?:(?:il|lo|la|i|gli|le|un|uno|una) |[lu]n?')/,'')
+ if(options.some(s=>stem(s)!==s&&stem(s)===stem(answer)))return 'article'
+ const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ if(options.some(s=>plain(s)===plain(answer)))return 'accent'
+ // One insertion, omission, substitution or adjacent transposition.
+ const near=(a,b)=>{
+  let i=0
+  while(i<a.length&&a[i]===b[i])i++
+  const x=a.slice(i),y=b.slice(i)
+  return a.length>=3&&(x.slice(1)===y||x===y.slice(1)||x.slice(1)===y.slice(1)||
+   x[0]===y[1]&&x[1]===y[0]&&x.slice(2)===y.slice(2))
+ }
+ return options.some(s=>near(s,answer))?'spelling':'no'
+}
+function vocabPlan(words,day){
+ const due=vocabDeck.filter(c=>words[c.id]?.due<=day).sort((a,b)=>{
+  const x=words[a.id],y=words[b.id]
+  return x.level-y.level||x.due.localeCompare(y.due)
+ })
+ const shuffled=cards=>{
+  for(let i=cards.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[cards[i],cards[j]]=[cards[j],cards[i]]
+  }
+  return cards
+ }
+ const unseen=vocabDeck.filter(c=>!words[c.id])
+ const basics=unseen.filter(c=>c.id<=100)
+ const fresh=[...shuffled(basics),...shuffled(unseen.filter(c=>c.id>100))]
+ const ids=[...due,...fresh.slice(0,12)].slice(0,20).map(c=>c.id)
+ return {due,ids}
+}
+function vocabRound(words,day,practice=false){
+ const ids=practice?vocabDeck.filter(c=>words[c.id]).sort((a,b)=>words[a.id].level-words[b.id].level||words[b.id].errors-words[a.id].errors).slice(0,20).map(c=>c.id):vocabPlan(words,day).ids
+ if(!ids.length)return null
+ const base=ids.length
+ for(let i=0;ids.length<20&&i<base;i++)ids.push(ids[i])
+ return {day,ids,pos:0,hits:0,misses:[],practice}
+}
+function vocabRecord(v,ok){
+ const r=v.round,id=r.ids[r.pos],prev=v.words[id]||{level:0,errors:0,tries:0}
+ // Same-day repeats can repair a mistake but cannot advance a second level.
+ const level=ok?Math.min(5,prev.level+Number(prev.last!==r.day)):0
+ const due=ok&&prev.last===r.day?prev.due:add(r.day,vocabIntervals[Math.max(0,level-1)])
+ v.words[id]={level,due,last:r.day,errors:prev.errors+Number(!ok),tries:prev.tries+1}
+ if(ok)r.hits++
+ else{
+  if(!r.misses.includes(id))r.misses.push(id)
+  if(r.pos+1>=r.ids.length||r.ids.length>=25){r.pos++;return}
+  const next=r.ids.indexOf(id,r.pos+1)
+  if(next<0||next>r.pos+5){
+   if(next>=0)r.ids.splice(next,1)
+   r.ids.splice(r.pos+4,0,id)
+   if(r.ids.length>20&&next<0){
+    // Keep every unique question. Replace only a planned duplicate.
+    const replace=r.ids.findLastIndex((n,i)=>i>r.pos&&n!==id&&r.ids.indexOf(n)<i)
+    if(replace>=0)r.ids.splice(replace,1)
+   }
+
+  }
+ }
+ r.pos++
+}
+function validVocab(v){
+ if(v==null)return true
+ const id=n=>Number.isInteger(n)&&n>=1&&n<=vocabDeck.length
+ const day=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&iso(date(s))===s
+ const nat=n=>Number.isSafeInteger(n)&&n>=0
+ const r=v.round
+ return v.words&&typeof v.words==='object'&&!Array.isArray(v.words)&&Object.entries(v.words).every(([k,w])=>id(+k)&&w&&nat(w.level)&&w.level<=5&&day(w.due)&&day(w.last)&&nat(w.tries)&&nat(w.errors))&&
+ (!r||day(r.day)&&Array.isArray(r.ids)&&r.ids.length>0&&r.ids.length<=25&&r.ids.every(id)&&Array.isArray(r.misses)&&r.misses.every(id)&&nat(r.pos)&&r.pos<=r.ids.length&&nat(r.hits)&&r.hits<=r.pos)
+}
+let vocabFeedback=null
+function startVocab(practice=false){
+ const v=data.vocab??={words:{}}
+ v.round=vocabRound(v.words,vocabDay(),practice)
+ vocabFeedback=null
+ save(null,true)
+ $('vAnswer')?.focus()
+}
+function answerVocab(skip=false){
+ const v=data.vocab,r=v.round
+ if(r.day!==vocabDay()){vocabFeedback=null;render();return}
+ if(vocabFeedback){vocabFeedback=null;render();$('vAnswer')?.focus();return}
+ const raw=skip?'':$('vAnswer').value.trim()
+ if(!skip&&!raw)return $('vAnswer').focus()
+ const card=vocabDeck[r.ids[r.pos]-1],grade=vocabGrade(card,raw)
+ vocabRecord(v,grade==='yes')
+ vocabFeedback={round:r,card,raw,grade}
+ save(null,true)
+ $('vNext')?.focus({preventScroll:true})
+}
+function vocabList(){
+ const list=$('vList'),q=vocabForm($('vSearch').value),filter=$('vFilter').value,words=data.vocab?.words||{},day=vocabDay()
+ list.innerHTML=vocabDeck.filter(c=>{
+  const w=words[c.id]
+  return (!filter||filter==='weak'&&w?.level===0||filter==='due'&&w?.due<=day||filter==='safe'&&w?.level>=4||filter==='test'&&c.id<=100)&&
+    (!q||vocabForm([c.de,...c.answers,c.group].join(' ')).includes(q)||+q===c.id)
+ }).map(c=>{
+  const w=words[c.id]
+  return `<div><b>${c.id} · ${esc(c.de)}</b> — ${esc(c.answers.join(' / '))}<br><small>${w?(w.level===0?'Wiederholen':w.level>=4?'Sicher':'In Übung')+' · '+w.errors+' Fehler · '+(w.due<=day?'heute fällig':'wieder '+fmt(w.due)):'Neu'}</small></div>`
+ }).join('')||'Keine passenden Wörter.'
+}
+function renderVocab(){
+ $('jumps').innerHTML=''
+ $('tools').innerHTML=''
+ const b=$('board'),day=vocabDay(),words=data.vocab?.words||{},round=data.vocab?.round
+ const r=round?.day===day?round:null,all=Object.values(words)
+ if(vocabFeedback?.round!==r)vocabFeedback=null
+ const f=vocabFeedback,active=r&&r.pos<r.ids.length
+ const meter=`<div class="vMeter"><i style="width:${r?100*r.pos/r.ids.length:0}%"></i></div>`
+ let panel
+ if(active||f){
+  const c=f?.card||vocabDeck[r.ids[r.pos]-1]
+  const labels={yes:'Richtig!',article:'Prüfe den Artikel',accent:'Achte auf den Akzent',spelling:'Fast – prüfe die Schreibweise',skip:'Zum Wiederholen',no:'Noch einmal üben'}
+  const needle=c.answers[0].toLowerCase().replace(/[?!.]+$/,'')
+  const start=c.example.toLowerCase().indexOf(needle)
+  const context=words[c.id]?.tries&&!f&&start>=0&&(!start||c.example[start-1]===' ')&&
+   !/[a-zàèéìòù]/i.test(c.example[start+needle.length]||'')?c.example.slice(0,start)+'_____'+c.example.slice(start+needle.length):''
+  panel=`<div class="vTop"><b>${r.practice?'Extrarunde':'Tagesrunde'}</b><span>${r.pos+Number(!f)} / ${r.ids.length}</span></div>${meter}
+   <div class="vPrompt"><small>${esc(c.group)} · Deutsch → Italienisch</small><h2>${esc(c.de)}</h2>
+   ${context?'<p>'+esc(context)+'</p>':''}</div>
+   <form onsubmit="event.preventDefault();answerVocab()">
+   ${f?`<div role="status" class="vResult ${f.grade==='yes'?'':'retry'}"><b>${labels[f.grade]}</b>
+   ${f.raw&&f.grade!=='yes'?'<div>Deine Antwort · '+esc(f.raw)+'</div>':''}
+   <h3 lang="it">${esc(c.answers.join(' / '))}</h3><span lang="it">${esc(c.example)}</span><br><small>${esc(c.translation)}</small></div>
+   <button id="vNext" class="btn primary">${active?'Weiter →':'Auswertung'}</button>`:
+   `<input id="vAnswer" maxlength="100" lang="it" aria-label="Italienische Antwort" placeholder="Auf Italienisch …" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off" enterkeyhint="done">
+   <button class="btn primary">Antwort prüfen</button>${btn('Weiss ich nicht','answerVocab(true)','vSkip')}`}</form>`
+ }else{
+  const {due,ids}=vocabPlan(words,day)
+  const count=Math.min(20,ids.length*2)
+  panel=`<div class="vTop"><b>ITALIENISCH · A1 / A2</b>${ic('book',22)}</div>
+   <h2>${r?'Runde geschafft!': 'Deine Tagesrunde'}</h2>
+   ${r?`<p><b>${r.hits} von ${r.pos}</b> Antworten richtig · ${r.misses.length} Wörter zum Wiederholen</p>${meter}
+    ${r.misses.map(id=>{const c=vocabDeck[id-1];return '<p>'+esc(c.de)+' · <b>'+esc(c.answers[0])+'</b></p>'}).join('')}`:
+   '<p>Schreib die italienische Übersetzung. Bei Nomen gehört der Artikel dazu.</p>'}
+   ${!r&&ids.length?`<p>${count} Fragen · ${ids.filter(id=>!words[id]).length} neue Wörter · ca. 5 Minuten</p>${btn('Runde starten','startVocab()','btn primary')}`:
+   (due.length?btn('Weitere fällige Wörter','startVocab()','btn primary'):'<p>Für heute erledigt. Morgen geht es weiter.</p>')+
+   (all.length?btn('Extrarunde üben','startVocab(true)'): '')}`
+ }
+ b.className='vTrainer'
+ b.innerHTML=`<section class="vCard">${panel}</section><aside class="vCard">
+ <div class="vTop"><b>Wortschatz</b><span>${all.length} / ${vocabDeck.length}</span></div>
+ <div class="vMeter"><i style="width:${100*all.length/vocabDeck.length}%"></i></div>
+ <div class="vStats">${[['Fällig',all.filter(w=>w.due<=day).length],['In Übung',all.filter(w=>w.level<4).length],['Sicher',all.filter(w=>w.level>=4).length]].map(([k,n])=>'<div><b>'+n+'</b>'+k+'</div>').join('')}</div>
+ <small>Ein Wort gilt nach vier erfolgreichen Lerntagen in Folge als sicher. Wiederholung nach 1, 3, 7, 14 und 30 Tagen. Fehler kommen früher zurück. Bis zu 5 Zusatzfragen pro Runde.</small>
+ <details ontoggle="if(this.open)vocabList()"><summary>Wörter & Fehler ansehen</summary>
+ <input id="vSearch" aria-label="Wort suchen" placeholder="Wort, Thema oder Nummer" oninput="vocabList()">
+ <select id="vFilter" aria-label="Wortauswahl" onchange="vocabList()"><option value="">Alle Wörter</option><option value="weak">Wiederholen</option><option value="due">Heute fällig</option><option value="safe">Sicher</option><option value="test">Papiertest 1–100</option></select><div id="vList"></div></details>
+ ${!local?'<p>Lokales Speichern blockiert.</p>':''}</aside>`
+}
 function go(v){if(v===0)week=base();view=v;filter=0;expanded={};render()}
 function render(){
 data.ex.sort(byDate);data.tasks.sort(byDate)
-let next=data.ex.find(a=>a.d>=today),all=data.tasks,subs=[...new Set([...data.ex,...practiceAreas].map(a=>a.s))].sort(),arr=all.filter(t=>(!subject||exam(t.e).s===subject)&&(!filter||forEx(filter).includes(t))),titles=['Lernboard','Wochenplan','Prüfungen']
+let next=data.ex.find(a=>a.d>=today),all=data.tasks,subs=[...new Set([...data.ex,...practiceAreas].map(a=>a.s))].sort(),arr=all.filter(t=>(!subject||exam(t.e).s===subject)&&(!filter||forEx(filter).includes(t))),titles=['Lernboard','Wochenplan','Prüfungen','Vokabeln']
 if(subject&&!subs.includes(subject)){subject='';arr=all}
-$('nav').innerHTML=[1,0,2].map(i=>btn(ic(['board','cal','book'][i])+titles[i],'go('+i+')',view===i?'active':'')).join('')
+$('nav').innerHTML=[1,0,2,3].map(i=>btn(ic(['board','cal','book','vocab'][i])+titles[i],'go('+i+')',view===i?'active':'')).join('')
 $('intro').innerHTML=`<div class="score"><h1>Dein Lernplan, Alex</h1><div class="progress">${track(all)}<span>${done(all)} von ${all.length} Blöcken erledigt</span></div></div>
 <div class="stats">${next?btn(ic('flag',17)+'<span><small>Als Nächstes</small>'+esc(next.n)+' · '+fmt(next.d)+'</span>','examUI('+next.id+')',''):'Keine offenen Termine'}</div>`
+if(view===3)return renderVocab()
 $('tools').innerHTML=`<h2>${titles[view]}</h2>${view===1?btn(ic('prev'),'shift(-7)','icon','Vorherige Woche')+'<b>'+fmt(week)+' – '+fmt(add(week,6))+'</b>'+btn(ic('next'),'shift(7)','icon','Nächste Woche')+btn('Startwoche','week=base();render()'):''}<select class="push" aria-label="Fach" onchange="subject=this.value;filter=0;render()"><option value="">Alle Fächer</option>${subs.map(s=>`<option ${s===subject?'selected':''}>${esc(s)}</option>`).join('')}</select>${filter?btn(esc(exam(filter).n)+' '+(exam(filter).d?fmt(exam(filter).d):'Datum offen')+ic('close'),'filter=0;render()'):''}${view===0?btn(ic('sliders')+' Planen','planning()'):''}${btn(ic('plus')+(view===2?'Prüfung':'Lernblock'),view===2?'examUI()':'block()','btn primary')}`
 const jumps=view===1?Array.from({length:7},(_,i)=>day(add(week,i))):view===0?['Diese','Nächste','Später','Erledigt']:[]
 $('jumps').innerHTML=jumps.length?jumps.map((label,i)=>btn(label,'jumpToColumn('+i+')','',view===1?when(add(week,i)):label+(i<2?' Woche':''))).join('')+btn('↑','window.scrollTo(0,0)','','Nach oben zur Navigation'):''
@@ -760,7 +1449,7 @@ function download(s,n,type){let a=document.createElement('a');a.href=URL.createO
 function offline(){let doc=document.documentElement.cloneNode(true);doc.querySelector('#gate')?.remove();doc.querySelector('#syncButton')?.remove();doc.querySelector('script[src]')?.remove();doc.querySelector('dialog').removeAttribute('open');for(let id of ['intro','tools','jumps','board','art','dlg','toast'])doc.querySelector('#'+id).innerHTML='';doc.querySelector('#toast').hidden=true;let script=doc.querySelector('script');script.textContent=script.textContent.replace(/const initial=.*\n/,()=>'const initial='+JSON.stringify(data).replaceAll('<','\\u003c')+'\n').replace(/const key='[^']*'/,"const key='learn-"+Date.now()+"'");download('<!doctype html>'+doc.outerHTML,'Lerncourt.html','text/html')}
 function validPlan(x){
  const valid=d=>typeof d==='string'&&iso(date(d))===d
- return x?.start===data.start&&Number.isInteger(x.limit)&&x.limit>0&&Array.isArray(x.ex)&&Array.isArray(x.tasks)&&
+ return x?.start===data.start&&validVocab(x.vocab)&&Number.isInteger(x.limit)&&x.limit>0&&Array.isArray(x.ex)&&Array.isArray(x.tasks)&&
  x.ex.every(a=>(a.preparedBlockIds==null||Array.isArray(a.preparedBlockIds)&&a.preparedBlockIds.every(Number.isSafeInteger))&&[a.syllabus,a.goals,a.materials,a.format,a.level].every(v=>v==null||typeof v==='string')&&Number.isSafeInteger(a.id)&&(valid(a.d)||(a.d===null&&a.performance===true))&&typeof a.n==='string'&&typeof a.s==='string'&&(a.practiceArea==null||Number.isSafeInteger(a.practiceArea)))&&
  x.tasks.every(t=>[t.topic,t.goal,t.criterion,t.feedback,t.confidence].every(v=>v==null||typeof v==='string')&&
  (t.steps==null||Array.isArray(t.steps)&&t.steps.every(s=>typeof s?.text==='string'&&typeof s.done==='boolean'))&&Number.isSafeInteger(t.id)&&typeof t.n==='string'&&Number.isInteger(t.m)&&t.m>0&&valid(t.d)&&[...x.ex,...practiceAreas].some(a=>a.id===t.e&&deadline(a)>t.d)&&(t.at==null||Number.isInteger(t.at)))&&!!schedule(x.tasks)

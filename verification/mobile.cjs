@@ -21,7 +21,7 @@ const engine=process.argv[2]||'chromium'
   }
   for(const [width,height] of [[320,568],[360,740],[375,667],[390,844],[430,932],[568,320],[844,390],[768,1024],[1024,768]]){
    await page.setViewportSize({width,height})
-   for(const action of ['go(1)','go(0)','go(2)','examUI(1)','block(319)','timerUI(319)','planning()','config()']){
+   for(const action of ['go(1)','go(0)','go(3)','go(2)','examUI(1)','block(319)','timerUI(319)','planning()','config()']){
     await page.evaluate(action=>{dlg.close();eval(action)},action)
     await fit(width+' '+action)
     if(action.includes('UI(1)')||action==='block(319)')assert(await page.locator('#dt').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'date field '+width)
@@ -30,7 +30,7 @@ const engine=process.argv[2]||'chromium'
   console.log(engine,'9 viewport sizes OK')
   await page.setViewportSize({width:320,height:568})
   await page.reload()
-  await tap('#nav button:last-child')
+  await tap('#nav button:nth-child(3)')
   await tap('#tools .primary')
   await page.fill('#name','Testprüfung '+ 'x'.repeat(125))
   await page.fill('#subject','Testfach')
