@@ -12,5 +12,5 @@ fs.writeFileSync(__dirname+'/shared.generated.mjs',[
  part('const busy=','function fixedEvents('),
  part('function fitDay(','function dayBudget('),
  part('const vocabDeck=','function validVocab('),
- 'export {add,practiceAreas,bounds,eveningStart,fitDay,bedtime,vocabDeck,vocabGrade,vocabRound,vocabRecord}'
+ 'export {add,practiceAreas,bounds,eveningStart,fitDay,bedtime,vocabDeck,vocabGrade,vocabRound,vocabRecord,vocabComplete}'
 ].join('\n'))

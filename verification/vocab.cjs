@@ -1,3 +1,4 @@
+require('../cloudflare/discord/build.cjs')
 const {chromium,webkit}=require('playwright')
 const assert=require('node:assert/strict')
 ;(async()=>{
@@ -5,7 +6,7 @@ const assert=require('node:assert/strict')
  const browser=engine==='webkit'?await webkit.launch():await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
  try{
   let cloud={version:0},errors=[]
-  const page=async width=>{
+  const page=async (width,deep=false)=>{
    const p=await browser.newPage({viewport:{width,height:740},isMobile:width<600,hasTouch:true})
    p.setDefaultTimeout(6000)
    p.on('pageerror',e=>errors.push(e.message))
@@ -20,9 +21,10 @@ const assert=require('node:assert/strict')
     }
     return route.fulfill({json:cloud,headers})
    })
-   await p.goto('http://127.0.0.1:3000/Lerncourt.html')
+   await p.goto('http://127.0.0.1:3000/Lerncourt.html'+(deep?'#vokabeln':''))
    await p.evaluate(()=>syncPlan('test'))
-   await p.locator('#nav button').last().tap()
+   if(deep)assert.equal(await p.evaluate(()=>view),3)
+   else await p.locator('#nav button').last().tap()
    return p
   }
   const a=await page(1400)
@@ -47,8 +49,14 @@ const assert=require('node:assert/strict')
   await a.waitForFunction(()=>!working)
   assert.equal(cloud.plan.vocab.words[first].errors,1)
   assert.equal(cloud.plan.vocab.round.ids[4],first)
-  const b=await page(320)
-  assert.equal(await b.evaluate(()=>data.vocab.round.pos),1)
+  const {act}=await import('../cloudflare/discord/coach.mjs')
+  const state={}
+  const prompt=act(cloud.plan,state,Date.now(),'daily','',cloud.version)
+  assert(prompt.data.content.includes("2/"+cloud.plan.vocab.round.ids.length))
+  const skip=prompt.data.components[0].components[1].custom_id
+  act(cloud.plan,state,Date.now(),skip,'',cloud.version++)
+  const b=await page(320,true)
+  assert.equal(await b.evaluate(()=>data.vocab.round.pos),2)
   await b.evaluate(()=>{connection=null;localStorage.removeItem(syncKey)})
   await b.locator('#vAnswer').fill('<img src=x>')
   await b.locator('.vTrainer .primary').tap()
@@ -56,7 +64,7 @@ const assert=require('node:assert/strict')
   await b.locator('#vNext').tap()
   await b.reload()
   await b.locator('#nav button').last().tap()
-  assert.equal(await b.evaluate(()=>data.vocab.round.pos),2)
+  assert.equal(await b.evaluate(()=>data.vocab.round.pos),3)
   await b.evaluate(()=>{
    connection=null
    while(document.getElementById('vAnswer')){
@@ -71,6 +79,8 @@ const assert=require('node:assert/strict')
   assert.equal(await b.locator('#vList div').count(),1)
   assert(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&validPlan(JSON.parse(JSON.stringify(data)))))
   const expected=await b.evaluate(()=>data.vocab)
+  assert.equal(expected.completedDay,expected.round.day)
+  assert.match(act({...cloud.plan,vocab:expected},state,Date.now(),'daily','',cloud.version).data.content,/bereits erledigt/)
   b.on('dialog',dialog=>dialog.accept())
   await b.evaluate(()=>config())
   const [backup]=await Promise.all([b.waitForEvent('download'),b.getByText('Plan als JSON sichern',{exact:true}).click()])

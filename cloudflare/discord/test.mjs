@@ -117,3 +117,28 @@ try{
   console.log('OK · Teilregistrierung fortsetzen und Fehler ohne private Inhalte melden')
  }finally{globalThis.fetch=originalFetch}
 }
+{
+ const sunday=Date.parse('2027-01-03T09:00Z')
+ const p={tasks:[],ex:[]},s={enabled:true}
+ assert(!reminder(p,{},sunday))
+ assert(!reminder(p,s,sunday-60000))
+ const first=reminder(p,s,sunday)
+ assert(first.data.components.flatMap(row=>row.components).some(b=>b.url?.endsWith('#vokabeln')))
+ assert(!reminder(p,s,sunday+3600000))
+ let version=1
+ let next=act(p,s,sunday,'daily','',version++)
+ for(let i=0;i<20;i++){
+  const modal=act(p,s,sunday,next.data.components[0].components[0].custom_id,'',version)
+  assert.equal(modal.type,9)
+  const r=p.vocab.round
+  next=act(p,s,sunday,modal.data.custom_id,vocabDeck[r.ids[r.pos]-1].answers[0],version++)
+ }
+ assert.match(next.data.content,/Tagesziel erreicht/)
+ assert.equal(p.vocab.completedDay,'2027-01-03')
+ assert(!reminder(p,{enabled:true},sunday))
+ assert.match(act(p,s,sunday,'daily','',version).data.content,/bereits erledigt/)
+ act(p,s,sunday,'voci','',version)
+ assert(!reminder(p,{enabled:true},sunday))
+ assert(reminder(p,s,sunday+86400000+4*3600000))
+ console.log('OK · Vokabeltag ohne Blöcke, 20 Antworten, Tagesabschluss, Extrarunde, Folgetag')
+}

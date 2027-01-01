@@ -290,7 +290,7 @@ try{
  const savedPlan=JSON.parse(localStorage.getItem(key))
  if(savedPlan){data=savedPlan;hasLocalPlan=true}
 }catch{local=false}
-let base=()=>mon(today<data.start?data.start:today),week=base(),view=1,subject='',filter=0,expanded={},drag,undo,timeout
+let base=()=>mon(today<data.start?data.start:today),week=base(),view=window.location?.hash==='#vokabeln'?3:1,subject='',filter=0,expanded={},drag,undo,timeout
 const practiceAreas=[{id:-101,n:'Instrumentalunterricht (IU)',s:'Klavier · IU',d:'9999-12-31',practice:true},{id:-102,n:'Ensemble (EnZ)',s:'Klavier · EnZ',d:'9999-12-31',practice:true}],isPractice=t=>practiceAreas.some(a=>a.id===t.e),school=a=>a.filter(t=>!isPractice(t))
 const deadline=a=>a.d||'9999-12-31'
 const exam=id=>data.ex.find(a=>a.id===id)||practiceAreas.find(a=>a.id===id),task=id=>data.tasks.find(a=>a.id===id),on=d=>data.tasks.filter(a=>a.d===d),forEx=id=>data.tasks.filter(t=>t.e===id||(t.e===data.ex.find(a=>a.id===id)?.practiceArea&&t.d<deadline(exam(id)))),done=a=>a.filter(t=>t.done).length,track=a=>`<div class="track"><b style="width:${100*done(a)/(a.length||1)}%"></b></div>`
@@ -1099,7 +1099,15 @@ function vocabRound(words,day,practice=false){
  for(let i=0;ids.length<20&&i<base;i++)ids.push(ids[i])
  return {day,ids,pos:0,hits:0,misses:[],practice}
 }
+function vocabComplete(v,day){
+ const r=v?.round
+ return v?.completedDay===day||!!(r?.day===day&&r.pos===r.ids.length)
+}
 function vocabRecord(v,ok){
+ applyVocabRecord(v,ok)
+ if(v.round.pos===v.round.ids.length)v.completedDay=v.round.day
+}
+function applyVocabRecord(v,ok){
  const r=v.round,id=r.ids[r.pos],prev=v.words[id]||{level:0,errors:0,tries:0}
  // Same-day repeats can repair a mistake but cannot advance a second level.
  const level=ok?Math.min(5,prev.level+Number(prev.last!==r.day)):0
@@ -1129,12 +1137,13 @@ function validVocab(v){
  const day=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&iso(date(s))===s
  const nat=n=>Number.isSafeInteger(n)&&n>=0
  const r=v.round
- return v.words&&typeof v.words==='object'&&!Array.isArray(v.words)&&Object.entries(v.words).every(([k,w])=>id(+k)&&w&&nat(w.level)&&w.level<=5&&day(w.due)&&day(w.last)&&nat(w.tries)&&nat(w.errors))&&
+ return (v.completedDay==null||day(v.completedDay))&&v.words&&typeof v.words==='object'&&!Array.isArray(v.words)&&Object.entries(v.words).every(([k,w])=>id(+k)&&w&&nat(w.level)&&w.level<=5&&day(w.due)&&day(w.last)&&nat(w.tries)&&nat(w.errors))&&
  (!r||day(r.day)&&Array.isArray(r.ids)&&r.ids.length>0&&r.ids.length<=25&&r.ids.every(id)&&Array.isArray(r.misses)&&r.misses.every(id)&&nat(r.pos)&&r.pos<=r.ids.length&&nat(r.hits)&&r.hits<=r.pos)
 }
 let vocabFeedback=null
 function startVocab(practice=false){
  const v=data.vocab??={words:{}}
+ if(vocabComplete(v,vocabDay()))v.completedDay=vocabDay()
  v.round=vocabRound(v.words,vocabDay(),practice)
  vocabFeedback=null
  save(null,true)
@@ -1179,7 +1188,7 @@ function renderVocab(){
   const start=c.example.toLowerCase().indexOf(needle)
   const context=words[c.id]?.tries&&!f&&start>=0&&(!start||c.example[start-1]===' ')&&
    !/[a-zàèéìòù]/i.test(c.example[start+needle.length]||'')?c.example.slice(0,start)+'_____'+c.example.slice(start+needle.length):''
-  panel=`<div class="vTop"><b>${r.practice?'Extrarunde':'Tagesrunde'}</b><span>${r.pos+Number(!f)} / ${r.ids.length}</span></div>${meter}
+  panel=`<div class="vTop"><b>${r.practice||(data.vocab?.completedDay===day&&active)?'Extrarunde':'Tagesrunde'}</b><span>${r.pos+Number(!f)} / ${r.ids.length}</span></div>${meter}
    <div class="vPrompt"><small>${esc(c.group)} · Deutsch → Italienisch</small><h2>${esc(c.de)}</h2>
    ${context?'<p>'+esc(context)+'</p>':''}</div>
    <form onsubmit="event.preventDefault();answerVocab()">
@@ -1212,6 +1221,7 @@ function renderVocab(){
  <select id="vFilter" aria-label="Wortauswahl" onchange="vocabList()"><option value="">Alle Wörter</option><option value="weak">Wiederholen</option><option value="due">Heute fällig</option><option value="safe">Sicher</option><option value="test">Papiertest 1–100</option></select><div id="vList"></div></details>
  ${!local?'<p>Lokales Speichern blockiert.</p>':''}</aside>`
 }
+window.addEventListener?.('hashchange',()=>{if(window.location?.hash==='#vokabeln')go(3)})
 function go(v){if(v===0)week=base();view=v;filter=0;expanded={};render()}
 function render(){
 data.ex.sort(byDate);data.tasks.sort(byDate)
