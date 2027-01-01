@@ -80,3 +80,19 @@ try{
  assert.equal(sent.length,2)
  console.log('OK · Cron, Parallelaufruf, privater Timer, Erledigt in der gemeinsamen Tabelle')
 }finally{globalThis.fetch=originalFetch;Date.now=clock}
+try{
+ const calls=[]
+ env.DISCORD_APPLICATION_ID='123456789012345678'
+ env.DISCORD_PUBLIC_KEY='test'
+ globalThis.fetch=async (url,options)=>{
+  if(url.endsWith('@me'))return Response.json({id:env.DISCORD_APPLICATION_ID,verify_key:'test',integration_types_config:{0:{},1:{}}})
+  if(options.method==='GET')return Response.json([])
+  calls.push(JSON.parse(options.body))
+  return Response.json({})
+ }
+ await bot.scheduled({},env)
+ await bot.scheduled({},env)
+ assert.deepEqual(calls.map(c=>c.name),['heute','start','fertig','voci','stats'])
+ assert(calls.every(c=>c.contexts.join()==='1'&&c.integration_types.join()==='0,1'))
+ console.log('OK · einmalige Registrierung aller fünf Befehle für Direktchats')
+}finally{globalThis.fetch=originalFetch}

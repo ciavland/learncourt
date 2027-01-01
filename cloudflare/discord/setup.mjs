@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import {randomBytes} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
-const commands={heute:'Tagesplan und Erinnerungen',start:'Nächsten Lernblock starten',fertig:'Aktiven Lernblock abschliessen',voci:'Fünf italienische Vokabeln üben',stats:'Fortschritt und Lernserie'}
+import {commands} from './register.mjs'
 const host='127.0.0.1:39857',path='/'+randomBytes(24).toString('hex')
 const page=`<!doctype html><meta charset=utf-8><title>Lerncourt · Discord verbinden</title>
 <style>body{background:#112e46;color:white;font:18px system-ui;max-width:510px;margin:10vh auto;padding:20px}input,button{display:block;width:100%;padding:14px;margin:8px 0 24px;box-sizing:border-box;border-radius:10px;border:none;font:inherit}button{background:#79ecc9;color:#112e46;font-weight:bold}small{color:#a5eddd}</style>
@@ -32,7 +32,7 @@ function setup(data){
   api(route,{name,description,contexts:[1],integration_types:types.length?types:[0]})
  }
  execFileSync('wrangler',['secret','bulk'],{cwd:fileURLToPath(new URL('.',import.meta.url)),stdio:['pipe','ignore','ignore'],
-  input:JSON.stringify({DISCORD_TOKEN:token,DISCORD_PUBLIC_KEY:app.verify_key,DISCORD_USER_ID:user})})
+  input:JSON.stringify({DISCORD_APPLICATION_ID:id,DISCORD_TOKEN:token,DISCORD_PUBLIC_KEY:app.verify_key,DISCORD_USER_ID:user})})
  return null
 }
 const server=createServer((req,res)=>{

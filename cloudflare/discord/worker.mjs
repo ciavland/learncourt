@@ -1,3 +1,4 @@
+import {register} from './register.mjs'
 import {act,reminder,message} from './coach.mjs'
 const bytes=hex=>Uint8Array.from(hex.match(/../g),v=>parseInt(v,16))
 async function signed(req,body,key){
@@ -32,10 +33,10 @@ export default {
   if(!await signed(req,body,env.DISCORD_PUBLIC_KEY))return new Response(null,{status:401})
   const i=JSON.parse(body)
   if(i.type===1)return json({type:1})
-  if(!env.DISCORD_USER_ID||i.user?.id!==env.DISCORD_USER_ID||i.guild_id||i.channel?.type!==1||![2,3,5].includes(i.type))
+  if((env.DISCORD_APPLICATION_ID&&i.application_id!==env.DISCORD_APPLICATION_ID)||!env.DISCORD_USER_ID||i.user?.id!==env.DISCORD_USER_ID||i.guild_id||i.channel?.type!==1||![2,3,5].includes(i.type))
    return json({type:4,data:{flags:64,content:'Nur im freigeschalteten Direktchat verfügbar.'}})
   const row=await load(env.DB)
-  if(row.s.owner!==i.user.id)row.s={}
+  if(row.s.owner!==i.user.id)row.s={registered:row.s.registered}
   const s=row.s
   if(s.recent?.includes(i.id))return json(message('Schon verarbeitet.'))
   const action=i.type===2?i.data.name:i.data.custom_id
@@ -52,6 +53,18 @@ export default {
  async scheduled(event,env){
   if(!env.DISCORD_TOKEN||!env.DISCORD_USER_ID)return
   const row=await load(env.DB),s=row.s
+  if(env.DISCORD_APPLICATION_ID && s.registered!==env.DISCORD_APPLICATION_ID){
+   if(s.registerAfter>Date.now())return
+   // Reserve a retry window before making external requests.
+   s.registerAfter=Date.now()+5*60000
+   const lock=crypto.randomUUID()
+   if(!await commit(env.DB,row,lock))return
+   await register(env)
+   delete s.registerAfter
+   s.registered=env.DISCORD_APPLICATION_ID
+   await commit(env.DB,{...row,rev:lock},crypto.randomUUID())
+   return
+  }
   if(!s.channel||s.owner!==env.DISCORD_USER_ID||s.retryAt>Date.now())return
   const previous=structuredClone(s)
   const result=reminder(row.p,s,Date.now())
