@@ -1,4 +1,4 @@
-import {register} from './register.mjs'
+import {register,botToken} from './register.mjs'
 import {act,reminder,message} from './coach.mjs'
 const bytes=hex=>Uint8Array.from(hex.match(/../g),v=>parseInt(v,16))
 async function signed(req,body,key){
@@ -59,7 +59,15 @@ export default {
    s.registerAfter=Date.now()+5*60000
    const lock=crypto.randomUUID()
    if(!await commit(env.DB,row,lock))return
-   await register(env)
+   const status={}
+   try{
+    s.discordSetup=await register(env,status)
+    delete s.registrationError
+   }catch(e){
+    s.registrationError=/^((auth|list|write) HTTP [0-9]+ code [0-9]+|Invalid token format|Invalid application ID|Discord app mismatch|Use a dedicated Discord application)$/.test(e.message)?e.message:status.stage+' '+e.name
+    await commit(env.DB,{...row,rev:lock},crypto.randomUUID())
+    throw e
+   }
    delete s.registerAfter
    s.registered=env.DISCORD_APPLICATION_ID
    await commit(env.DB,{...row,rev:lock},crypto.randomUUID())
@@ -74,7 +82,7 @@ export default {
   if(!await commit(env.DB,row,rev)||!result)return
   try{
    const res=await fetch('https://discord.com/api/v10/channels/'+s.channel+'/messages',{
-    method:'POST',headers:{Authorization:'Bot '+env.DISCORD_TOKEN,'Content-Type':'application/json'},
+    method:'POST',headers:{Authorization:'Bot '+botToken(env),'Content-Type':'application/json'},
     body:JSON.stringify({...result.data,nonce:'lc'+Math.floor(event.scheduledTime/60000),enforce_nonce:true})
    })
    if(!res.ok)throw Error('Discord HTTP '+res.status)

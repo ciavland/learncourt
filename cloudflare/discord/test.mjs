@@ -96,3 +96,23 @@ try{
  assert(calls.every(c=>c.contexts.join()==='1'&&c.integration_types.join()==='0,1'))
  console.log('OK · einmalige Registrierung aller fünf Befehle für Direktchats')
 }finally{globalThis.fetch=originalFetch}
+{
+ const {register,commands}=await import('./register.mjs')
+ const app={id:env.DISCORD_APPLICATION_ID,verify_key:env.DISCORD_PUBLIC_KEY,integration_types_config:{1:{}},
+  interactions_endpoint_url:'https://lerncourt-discord.wieland-christian.workers.dev/interactions'}
+ const existing=Object.entries(commands).slice(0,4).map(([name,description])=>({type:1,name,description,contexts:[1],integration_types:[1]}))
+ const writes=[]
+ try{
+  globalThis.fetch=async (url,options)=>{
+   if(url.endsWith('@me'))return Response.json(app)
+   if(options.method==='GET')return Response.json(existing)
+   writes.push(JSON.parse(options.body).name)
+   return Response.json({})
+  }
+  assert.deepEqual(await register(env),{endpoint:true,userInstall:true})
+  assert.deepEqual(writes,['stats'])
+  globalThis.fetch=async ()=>Response.json({message:'private',code:123},{status:401})
+  await assert.rejects(register(env),{message:'auth HTTP 401 code 123'})
+  console.log('OK · Teilregistrierung fortsetzen und Fehler ohne private Inhalte melden')
+ }finally{globalThis.fetch=originalFetch}
+}
