@@ -21,3 +21,21 @@ Arbeite in diesem Projektordner. Christian möchte die App in Codex Cloud weiter
 - Mit status Verbindung und Version prüfen. Mit list Dokumentmetadaten lesen, mit read /tmp/... einen aktuellen Planstand und mit get UUID /tmp/... die nötigen Dateien in einem privaten temporären Ordner ablegen. Dateinamen selbst vergeben. Dateien werden vor Ausgabe anhand von SHA-256 geprüft. Nur den gewünschten Stoff verarbeiten, keine aktiven Inhalte ausführen. Private Kopien nach Abschluss entfernen.
 - Für genau eine Prüfung ein Änderungsobjekt in einer privaten JSON-Datei anlegen. version, examId, subject und date müssen dem aktuellen Plan entsprechen. exam darf syllabus, goals, materials und format setzen. blocks ist eine Liste mit id und gewünschten Änderungen an n, topic, goal, criterion, method, tip oder steps (Liste von Texten). Neue Blöcke erhalten d, m, n und keine id. Bestehende Zeiten, Notizen, erledigte Blöcke und bereits begonnene Checklisten erhalten. Zuerst check /tmp/... und bei beauftragter Aktualisierung apply /tmp/... ausführen. Bei Konflikten neu lesen und Änderungen mit dem neuen Stand abgleichen. Danach die gespeicherten Änderungen prüfen. Nie die initial-Konstante für private Inhalte ändern.
 - Beim Ausarbeiten von Blöcken anhand konkreter Unterlagen oder Lernziele im Änderungsobjekt auf oberster Ebene fromMaterials auf true setzen. Dies markiert die bearbeiteten Block-IDs in der Prüfung. Bei allgemeinen Vorschlägen und blossen Uploads weglassen. Für nachträgliche Zuordnung ist preparedBlockIds die vollständige Liste der bestätigten IDs dieser Prüfung.
+
+## Kontrollfragen und Wiederholungen
+
+### Bei jeder beauftragten Lernplanung
+
+1. Neue Unterlagen und Lernziele nach Fach und Prüfungsdatum zuordnen. Ein Upload allein löst keine Ausarbeitung aus.
+2. Beim Erstellen oder Überarbeiten jedes stoffbasierten Schulblocks zwei kurze Kontrollfragen für den Blockabschluss vorbereiten. Pro Frage drei plausible Antwortmöglichkeiten mit genau einer richtigen Lösung und einer kurzen, fachlich geprüften Erklärung formulieren. Ohne konkrete Stoffgrundlage beim unbewerteten Selbstcheck bleiben. Klavier ausnehmen.
+3. Gleichzeitig zu jeder Kontrollfrage zwei Wiederholungsvarianten mit Lösung und Erklärung vorbereiten. Dasselbe Lernziel mit neuen Beispielen, Zahlen oder Situationen prüfen. Varianten eindeutig der Ausgangsfrage zuordnen. Bereits beantwortete Fragen und Ergebnisse erhalten. Private Inhalte nur im geschützten Lernplan ablegen. Solange die App Varianten nicht unterstützt, diese getrennt im Planungsergebnis ausweisen.
+4. Beim Abendcheck bekannte Schwierigkeiten aufgreifen und vor der Prüfung die noch offenen Wissenslücken gezielt wiederholen.
+
+### Geplanter Ablauf nach dem Kurzcheck
+
+Die automatische Auswahl und Nachverfolgung der Wiederholungen ist noch nicht implementiert. Bei beauftragten Planänderungen die folgenden Regeln anhand der verfügbaren Ergebnisse anwenden.
+
+- **2/2 richtig** – Keine zusätzliche Wiederholung aus diesem Kurzcheck einplanen.
+- **1/2 richtig** – Zu Beginn des nächsten Blocks derselben Prüfung eine Variante zur falsch beantworteten Frage stellen.
+- **0/2 richtig** – Die ersten fünf Minuten des nächsten Blocks derselben Prüfung für beide Lernziele und je eine Variante reservieren. Die geplante Blockdauer beibehalten.
+- **Offene Lücken** – Pro Lernziel Fach, Prüfung, Fehlversuche, nächsten Wiederholungstermin und Lernstand nachhalten. Eine Lücke erst nach richtigen Antworten an zwei verschiedenen Tagen als gefestigt einstufen. Fehlt vor der Prüfung ein weiterer passender Block, die Lücke beim letzten möglichen Abendcheck zum Fach aufgreifen.
