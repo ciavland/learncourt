@@ -1,4 +1,4 @@
-import {add,practiceAreas,bounds,eveningStart,fitDay,bedtime,vocabDeck,vocabGrade,vocabRound,vocabRecord,vocabComplete,recordLearning} from './shared.generated.mjs'
+import {add,practiceAreas,bounds,eveningStart,fitDay,bedtime,vocabDeck,vocabGrade,vocabRound,vocabRecord,vocabComplete,recordLearning,progressLine,proofInfo,proofAnswer,proofFeedback} from './shared.generated.mjs'
 
 const zone='Europe/Zurich', minute=60000
 const button=(label,custom_id,style=2)=>({type:2,label,custom_id,style})
@@ -27,13 +27,15 @@ export function context(p,s,now){
  const complete=vocabComplete(p.vocab,day)
  const vocabTime=(time>=start&&time+10<=end)||(late&&time>=late&&time+10<=bedtime)
  const progress=r?.day===day?r.pos+'/'+r.ids.length:'ca. 5 min'
- return {now,day,time,tasks,open,next,title,running,complete,vocabTime,progress}
+ return {level:progressLine(p,day),now,day,time,tasks,open,next,title,running,complete,vocabTime,progress}
 }
 function summary(c,s){
  const {tasks,open,next,title,running}=c
  const lines=tasks.map(t=>(t.done?'✅ ':'▫️ ')+title(t))
  lines.unshift(c.complete?'✅ Italienisch · Tagesrunde erledigt':'🇮🇹 Vokabelrunde · '+c.progress)
  const buttons=[]
+ const pending=tasks.find(t=>t.done&&proofInfo(t)?.item)
+ if(pending)buttons.push(button('Kurzcheck fortsetzen','proof:'+pending.id))
  if(running){
   lines.unshift('⏱️ '+title(running)+' · '+stamp(s.timer.end))
   buttons.push(button('Fertig','fertig:'+s.timer.key,3),button('Timer stoppen','stop:'+s.timer.key))
@@ -42,7 +44,7 @@ function summary(c,s){
  buttons.push(c.complete?vocab:daily,web,stats)
  if(!running&&(open.length||!c.complete)&&s.enabled&&s.alerts<2)buttons.push(button('In 20 Min.','later'))
  buttons.push(s.enabled?button('Erinnerungen aus','off'):button('Erinnerungen an','on'))
- return message('🏀 **Heute · '+open.reduce((a,t)=>a+t.m,0)+' min Lernblöcke offen**\n'+lines.join('\n')+'\n\n👥 Familienansicht · Dein Vater kann Lernaktionen und Ergebnisse sehen.',...buttons)
+ return message('**Heute · '+open.reduce((a,t)=>a+t.m,0)+' min Lernblöcke offen**\n'+c.level+'\n'+lines.join('\n')+'\n\n👥 Familienansicht · Dein Vater kann Lernaktionen und Ergebnisse sehen.',...buttons)
 }
 function score(p,c,s){
  const done=c.tasks.filter(t=>t.done)
@@ -52,9 +54,9 @@ function score(p,c,s){
  let d=days.has(c.day)?c.day:add(c.day,-1),n=0
  while(days.has(d)){n++;d=add(d,-1)}
  const r=p.vocab?.round
- return message('🏀 **Tagesstatistik**\n✅ '+done.length+'/'+c.tasks.length+' Blöcke · '+done.reduce((a,t)=>a+t.m,0)+' geplante Minuten abgehakt\n🇮🇹 Discord heute · '+s.hits+'/'+s.total+' richtig'+
+ return message('**Tagesstatistik**\n✅ '+done.length+'/'+c.tasks.length+' Blöcke · '+done.reduce((a,t)=>a+t.m,0)+' geplante Minuten abgehakt\n🇮🇹 Discord heute · '+s.hits+'/'+s.total+' richtig'+
  (r?.day===c.day?'\nAktuelle gemeinsame Runde · '+r.hits+'/'+r.pos+' richtig':'')+
- '\n🔥 '+n+' Lerntage in Folge',home,vocab)
+ '\n'+n+' Lerntage in Folge · '+c.level+'\n'+done.filter(t=>proofInfo(t)).map(t=>safe(t.n)+' · '+proofInfo(t).label).join('\n'),home,vocab)
 }
 function quiz(p,s,c,action,raw,version){
  const v=p.vocab??={words:{}}
@@ -88,14 +90,30 @@ function quiz(p,s,c,action,raw,version){
   info=({yes:'✅ Richtig',article:'Artikel prüfen',accent:'Akzent prüfen',spelling:'Schreibweise prüfen',no:'Nochmals üben',skip:'Zum Wiederholen'})[grade]+
    ' · '+card.de+' → **'+card.answers.join(' / ')+'**\n'+card.example+'\n'+card.translation+'\n\n'
  }
- if(r.pos===r.ids.length)return message(info+'🏀 Runde geschafft! '+r.hits+' von '+r.pos+' richtig. Tagesziel erreicht.',home,stats)
- if(!left)return message(info+'🏀 '+points+' von 5 richtig. Runde · '+r.pos+'/'+r.ids.length,vocab,c.complete?home:daily,web,stats)
+ if(r.pos===r.ids.length)return message(info+'Runde geschafft! '+r.hits+' von '+r.pos+' richtig. Tagesziel erreicht.',home,stats)
+ if(!left)return message(info+''+points+' von 5 richtig. Runde · '+r.pos+'/'+r.ids.length,vocab,c.complete?home:daily,web,stats)
  const key=':'+(version+Number(!opening||newRound))+':'+left+':'+points
  return message(info+'🇮🇹 **'+(r.pos+1)+'/'+r.ids.length+' · '+vocabDeck[r.ids[r.pos]-1].de+'**',button('Antwort eingeben','ask'+key,1),button('Weiss ich nicht','skip'+key),web)
+}
+function proofPrompt(t,info=''){
+ const check=proofInfo(t)
+ if(!check)return message(info+'Selbstcheck ohne Bewertung · Erkläre das Thema mit einem eigenen Beispiel. Was ist noch unklar?',home)
+ if(!check.item)return message(info+check.label,home,stats)
+ const {item,pos}=check
+ return message(info+'**Frage '+(pos+1)+' von 2** · '+item.text+'\nDein erster Versuch zählt. Dein Vater sieht das Ergebnis.',
+  ...item.options.map((o,i)=>button(o,'proof:'+t.id+':'+pos+':'+i)),home)
 }
 export function act(p,s,now,action,raw,version,key){
  const c=context(p,s,now),[kind,id]=action.split(':')
  if(['voci','daily','ask','answer','skip'].includes(kind))return quiz(p,s,c,action,raw,version)
+ if(kind==='proof'){
+  const t=p.tasks.find(t=>String(t.id)===id)
+  if(!t?.done)return message('Block ist nicht mehr abgeschlossen.',home)
+  const [, ,pos,value]=action.split(':')
+  if(pos===undefined)return proofPrompt(t)
+  if(!proofAnswer(p,t,+pos,+value,'discord',now))return message('Schon beantwortet oder geändert.',home)
+  return proofPrompt(t,proofFeedback(t,+pos)+'\n\n')
+ }
  if(kind==='stats')return score(p,c,s)
  if(kind==='on'||kind==='off'){
   s.enabled=kind==='on';s.snooze=0
@@ -120,7 +138,8 @@ export function act(p,s,now,action,raw,version,key){
   if(kind==='stop')return message('Timer gestoppt. Der Block bleibt offen.',home)
   recordLearning(p,'discord','done',now,c.running.id)
   c.running.done=true;s.snooze=now+10*minute
-  return message('✅ '+c.title(c.running)+' erledigt. Zeit für eine Pause!',home,stats)
+  const info='✅ '+c.title(c.running)+' erledigt.\n'
+  return c.running.e<0?message(info,home,stats):proofPrompt(c.running,info)
  }
  return summary(c,s)
 }

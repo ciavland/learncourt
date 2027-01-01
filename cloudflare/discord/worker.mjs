@@ -1,4 +1,4 @@
-import {familyReport,dueReport,cheer} from './family.mjs'
+import {familyReport,dueReport,cheer,personal} from './family.mjs'
 import {register,botToken} from './register.mjs'
 import {act,reminder,message} from './coach.mjs'
 const bytes=hex=>Uint8Array.from(hex.match(/../g),v=>parseInt(v,16))
@@ -47,17 +47,19 @@ export default {
    profile.channel=i.channel_id
    if(firstContact)dueReport(row.p,row.s,env,Date.now())
    const action=i.type===2?i.data.name:i.data.custom_id
-   const before=profile.cheered
-   const result=i.type===3&&(action==='preview'||action.startsWith('cheer:'))?
+   const before=profile.cheered,last=profile.lastPersonal
+   const note=i.data.components?.[0]?.components?.[0]?.value
+   const result=(i.type===5&&action==='draft'||i.type===3&&(['praise','compose','discard'].includes(action)||action.startsWith('send:')))?
+    personal(row.p,row.s,action,Date.now(),note,i.id):i.type===3&&(action==='preview'||action.startsWith('cheer:'))?
     cheer(row.p,row.s,action,Date.now()):familyReport(row.p,profile,action,Date.now())
-   const sending=before!==profile.cheered
+   const sending=before!==profile.cheered||last!==profile.lastPersonal
    if(sending&&(row.s.owner!==env.DISCORD_USER_ID||row.s.channel===i.channel_id))return json(message('Kein passender Direktchat.'))
    if(!await commit(env.DB,row,crypto.randomUUID()))return json(message('Stand geändert. Bitte erneut öffnen.'))
    if(sending){
     try{
      const res=await fetch('https://discord.com/api/v10/channels/'+row.s.channel+'/messages',{
       method:'POST',headers:{Authorization:'Bot '+botToken(env),'Content-Type':'application/json'},
-      body:JSON.stringify({...result.data,nonce:'cheer'+profile.cheered,enforce_nonce:true})
+      body:JSON.stringify({...result.data,nonce:last!==profile.lastPersonal?i.id:'cheer'+profile.cheered,enforce_nonce:true})
      })
      return json(message(res.ok?'Discord hat die Nachricht für Alex angenommen.':'Discord hat die Nachricht abgelehnt.'))
     }catch{return json(message('Versand unklar. Zur Sicherheit kein zweiter Versuch heute.'))}
@@ -102,6 +104,7 @@ export default {
    return
   }
   const previous=structuredClone(s)
+  if(s.parent?.draft?.until<=Date.now())delete s.parent.draft
   const report=dueReport(row.p,s,env,Date.now())
   if(!report&&(!s.channel||s.owner!==env.DISCORD_USER_ID||s.retryAt>Date.now()))return
   const result=report||reminder(row.p,s,Date.now())
@@ -113,7 +116,7 @@ export default {
   try{
    const res=await fetch('https://discord.com/api/v10/channels/'+recipient.channel+'/messages',{
     method:'POST',headers:{Authorization:'Bot '+botToken(env),'Content-Type':'application/json'},
-    body:JSON.stringify({...result.data,nonce:report?'parent'+s.parent.sent:'lc'+Math.floor(event.scheduledTime/60000),enforce_nonce:true})
+    body:JSON.stringify({...result.data,nonce:report?'parent'+(s.parent.sent!==previous.parent.sent?s.parent.sent:'w'+s.parent.warned):'lc'+Math.floor(event.scheduledTime/60000),enforce_nonce:true})
    })
    if(!res.ok)throw Error('Discord HTTP '+res.status)
   }catch(error){

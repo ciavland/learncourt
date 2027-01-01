@@ -7,7 +7,7 @@ import {commands} from './register.mjs'
 const host='127.0.0.1:39857',path='/'+randomBytes(24).toString('hex')
 const page=`<!doctype html><meta charset=utf-8><title>Lerncourt · Discord verbinden</title>
 <style>body{background:#112e46;color:white;font:18px system-ui;max-width:510px;margin:10vh auto;padding:20px}input,button{display:block;width:100%;padding:14px;margin:8px 0 24px;box-sizing:border-box;border-radius:10px;border:none;font:inherit}button{background:#79ecc9;color:#112e46;font-weight:bold}small{color:#a5eddd}</style>
-<small>LERNCOURT　/　DISCORD</small><h1>🏀 Coach verbinden</h1>
+<small>LERNCOURT　/　DISCORD</small><h1>Coach verbinden</h1>
 <p>Verwende eine eigene neue Discord-App für Lerncourt. Der Bot registriert fünf Befehle und speichert die Konfiguration in Cloudflare als Worker-Secrets.</p>
 <form method=post autocomplete=off>
 <label>Application ID aus General Information<input name=app required pattern="[0-9]{17,20}"></label>

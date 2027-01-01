@@ -253,9 +253,11 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:1060px){header>div{height:auto;flex-wrap:wrap;padding-top:8px}nav{order:5;width:100%;height:45px;justify-content:space-around}}
 @media(max-width:740px){.vTrainer{grid-template-columns:minmax(0,1fr);gap:12px}nav{gap:3px}nav button{font-size:13px}}
 @media(max-width:530px){#nav button svg{display:none}#nav button{font-size:clamp(11px,3.35vw,14px);padding-inline:0}}
+.btn.check-option{display:block;white-space:normal;width:100%;height:auto;min-height:46px;text-align:left;margin:9px 0;overflow-wrap:anywhere}
+.btn.check-link{margin-top:8px;white-space:normal;height:auto;min-height:38px;font-size:13px;color:#00685e}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
-<main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="jumps" role="group" aria-label="Schnellnavigation"></div><div id="board"></div><details style="margin:16px 0;color:var(--muted)"><summary>Geteilter Lernfortschritt · Familienansicht</summary><p>Dein Vater kann über Lerncourt die Tagesrunde, Ergebnisse, übersprungene Fragen, Timerstarts, abgehakte Schritte und Blöcke sowie Lerneinheiten in Web und Discord sehen und Berichte erhalten. Nach 15 Minuten Pause beginnt eine neue Einheit. Private Chats, Antworttexte und Notizen stehen nicht im Bericht. Die Web-Aktivität gilt für den gemeinsamen Plan.</p></details></main>
+<main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="jumps" role="group" aria-label="Schnellnavigation"></div><div id="board"></div><details style="margin:16px 0;color:var(--muted)"><summary>Geteilter Lernfortschritt · Familienansicht</summary><p>Dein Vater kann über Lerncourt die Tagesrunde, Kurzchecks, Ergebnisse, übersprungene Fragen, Timerstarts, abgehakte Schritte und Blöcke sowie Lerneinheiten in Web und Discord sehen und Berichte erhalten. Nach 15 Minuten Pause beginnt eine neue Einheit. Private Chats, Antworttexte und Notizen stehen nicht im Bericht. Pro richtigem Wort und Tag gibt es 1 XP, für die fertige Runde 10 XP und je richtiger Kontrollfrage 5 XP. Alle 100 XP steigt die Stufe. Die Web-Aktivität gilt für den gemeinsamen Plan.</p></details></main>
 <dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script>
 const $=id=>document.getElementById(id),paths={
@@ -432,8 +434,25 @@ download([...lines,'END:VCALENDAR',''].join('\r\n'),'Lernzeiten.ics','text/calen
 function guide(t){return t?.tip?'<div style="font-size:14px;background:#e5f5ee;padding:13px;border-radius:10px"><b>So übst du</b><br>'+esc(t.tip)+'</div>':''}
 function card(t,index,list=[]){let a=exam(t.e);return `<article class="card ${isPractice(t)?'practice':''} ${t.done?'done':''}" data-id="${t.id}" draggable=true ondragstart="drag=${t.id};event.dataTransfer.setData('text/plain',drag)" ondragend="endDrag()" onclick="block(${t.id})" tabindex=0 onkeydown="cardKey(event,this)">
 <div class="row">${tag(a.s)}${btn(t.done?ic('check',14):'',`event.stopPropagation();toggle(${t.id})`,'push check '+(t.done?'checked':''),t.done?'Wieder öffnen':'Erledigen')}</div>
-<h3>${esc(t.n)}</h3>${studyBadge(t)}<div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push play-block','Fokus starten')}</div>${list.length>1?`<div class="moves"><button type="button" aria-label="Nach oben" ${index===0?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),-1)">↑</button><button type="button" aria-label="Nach unten" ${index===list.length-1?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),1)">↓</button></div>`:''}</article>`}
-function toggle(id){let t=task(id);if(!t)return;edit(()=>{t.done=!t.done;if(t.done)recordLearning(data,'web','done',Date.now(),id)},t.done?'Wieder offen':'Lernblock erledigt ✓')}
+<h3>${esc(t.n)}</h3>${studyBadge(t)}${t.done&&!isPractice(t)?btn(esc(proofInfo(t)?.label||'Selbstcheck'),'event.stopPropagation();checkBlock('+t.id+')','btn check-link'):''}<div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push play-block','Fokus starten')}</div>${list.length>1?`<div class="moves"><button type="button" aria-label="Nach oben" ${index===0?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),-1)">↑</button><button type="button" aria-label="Nach unten" ${index===list.length-1?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),1)">↓</button></div>`:''}</article>`}
+function checkBlock(id){
+ const t=task(id),check=proofInfo(t)
+ if(!t?.done||isPractice(t))return
+ if(!check){
+  modal('Selbstcheck', '<p>Erkläre ohne Unterlagen, was du bei «'+esc(t.n)+'» gelernt hast. Gib ein eigenes Beispiel.</p><p>Vergleiche deine Antwort mit dem Lernziel. Was würdest du noch einmal üben?</p><p>'+esc(t.criterion||t.goal||'')+'</p><small>Für diesen Block fehlen geprüfte Fragen. Keine Bewertung.</small>')
+  return
+ }
+ const {item,pos,label}=check
+ const feedback=t.proof.answers.map((a,i)=>'<p><b>'+esc(t.proof.questions[i].text)+'</b><br>'+esc(proofFeedback(t,i))+'</p>').join('')
+ modal(item?'Frage '+(pos+1)+' von 2':esc(label),feedback+(item?
+ '<h3>'+esc(item.text)+'</h3>'+item.options.map((o,i)=>btn(esc(o),'chooseProof('+id+','+pos+','+i+')','btn check-option')).join('')+'<small>Dein erster Versuch zählt. Dein Vater sieht das Ergebnis.</small>':
+ btn('Fertig','dlg.close()','btn primary')))
+}
+function chooseProof(id,pos,value){
+ if(proofAnswer(data,task(id),pos,value,'web',Date.now()))save(null,true)
+ checkBlock(id)
+}
+function toggle(id){let t=task(id);if(!t)return;edit(()=>{t.done=!t.done;if(t.done)recordLearning(data,'web','done',Date.now(),id)},t.done?'Wieder offen':'Lernblock erledigt ✓');if(t.done)checkBlock(id)}
 // Keep chronological task storage. Only the board can span multiple dates.
 function boardCards(list,k){
  const ids=data.boardOrder?.[k]
@@ -1114,12 +1133,52 @@ function recordLearning(plan,source,action,now=Date.now(),id=null){
   if(!ids.includes(id))ids.push(id)
  }else stats[action]=(stats[action]||0)+1
 }
+function progressInfo(plan,day){
+ const v=plan.vocab||{},earned=v.earned||{}
+ const days=new Set(Object.keys(earned).filter(d=>earned[d]?.done))
+ if(v.completedDay)days.add(v.completedDay)
+ if(v.round?.pos&&v.round.pos===v.round.ids.length)days.add(v.round.day)
+ for(const [d,x] of Object.entries(plan.learning||{}))if(x.web?.rounds||x.discord?.rounds)days.add(d)
+ let streak=0,d=days.has(day)?day:add(day,-1)
+ while(days.has(d)&&streak<=days.size){streak++;d=add(d,-1)}
+ const xp=Object.values(earned).reduce((n,a)=>n+(a?.correct?.length||0)+(a?.done?10:0),0)+
+  plan.tasks.reduce((n,t)=>n+5*(t.proof?.answers?.filter?.((a,i)=>a===t.proof.questions?.[i]?.key)?.length||0),0)
+ return {xp,level:1+Math.floor(xp/100),streak}
+}
+function progressLine(plan,day){
+ const {xp,level,streak}=progressInfo(plan,day)
+ return 'Stufe '+level+' · '+xp+' XP · '+streak+(streak===1?' Tag':' Tage')+' Vokabelserie'
+}
+function proofInfo(t){
+ const q=t?.proof
+ if(!q||q.exam!==t.e||!Array.isArray(q.questions)||!Array.isArray(q.answers)||q.questions.length!==2)return null
+ const pos=q.answers.length
+ const hits=q.answers.filter((a,i)=>a===q.questions[i]?.key).length
+ const label=pos<2?'Kurzcheck · '+pos+'/2':hits+'/2 richtig · '+['Nochmals üben','Eine Lücke','Gut gelöst'][hits]
+ return {pos,hits,label,item:q.questions[pos]}
+}
+function proofAnswer(p,t,pos,choice,source,now){
+ const check=proofInfo(t)
+ if(!t?.done||!check?.item||check.pos!==pos||![0,1,2].includes(choice))return false
+ t.proof.answers.push(choice)
+ t.proof.day=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'})
+ recordLearning(p,source,choice===check.item.key?'checkRight':'checkWrong',now)
+ return true
+}
+function proofFeedback(t,index){
+ const q=t.proof.questions[index]
+ return (t.proof.answers[index]===q.key?'Richtig. ':'Richtig wäre «'+q.options[q.key]+'». ')+q.why
+}
 function vocabComplete(v,day){
  const r=v?.round
  return v?.completedDay===day||!!(r?.day===day&&r.pos===r.ids.length)
 }
 function vocabRecord(v,ok){
+ const round=v.round,word=round.ids[round.pos]
+ const earned=(v.earned??={})[round.day]??={correct:[]}
+ if(ok&&!earned.correct.includes(word))earned.correct.push(word)
  applyVocabRecord(v,ok)
+ if(round.pos===round.ids.length)earned.done=true
  if(v.round.pos===v.round.ids.length)v.completedDay=v.round.day
 }
 function applyVocabRecord(v,ok){
@@ -1146,6 +1205,10 @@ function applyVocabRecord(v,ok){
  }
  r.pos++
 }
+function validProof(q){
+ const str=x=>typeof x==='string'
+ return q==null||Array.isArray(q.questions)&&q.questions.length===2&&q.questions.every(i=>str(i?.text)&&str(i.why)&&Array.isArray(i.options)&&i.options.length===3&&i.options.every(str)&&[0,1,2].includes(i.key))&&Array.isArray(q.answers)&&q.answers.length<=2&&q.answers.every(n=>[0,1,2].includes(n))
+}
 function validLearning(log){
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
  return log==null||obj(log)&&Object.values(log).every(d=>obj(d)&&Object.values(d).every(x=>obj(x)&&Object.entries(x).every(([key,value])=>['timer','done','step'].includes(key)?Array.isArray(value):Number.isSafeInteger(value)&&value>=0)))
@@ -1156,6 +1219,7 @@ function validVocab(v){
  const day=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&iso(date(s))===s
  const nat=n=>Number.isSafeInteger(n)&&n>=0
  const r=v.round
+ if(v.earned!=null&&(!v.earned||typeof v.earned!=='object'||Array.isArray(v.earned)||!Object.entries(v.earned).every(([d,a])=>day(d)&&Array.isArray(a?.correct)&&a.correct.every(id))))return false
  return (v.completedDay==null||day(v.completedDay))&&v.words&&typeof v.words==='object'&&!Array.isArray(v.words)&&Object.entries(v.words).every(([k,w])=>id(+k)&&w&&nat(w.level)&&w.level<=5&&day(w.due)&&day(w.last)&&nat(w.tries)&&nat(w.errors))&&
  (!r||day(r.day)&&Array.isArray(r.ids)&&r.ids.length>0&&r.ids.length<=25&&r.ids.every(id)&&Array.isArray(r.misses)&&r.misses.every(id)&&nat(r.pos)&&r.pos<=r.ids.length&&nat(r.hits)&&r.hits<=r.pos)
 }
@@ -1248,7 +1312,7 @@ data.ex.sort(byDate);data.tasks.sort(byDate)
 let next=data.ex.find(a=>a.d>=today),all=data.tasks,subs=[...new Set([...data.ex,...practiceAreas].map(a=>a.s))].sort(),arr=all.filter(t=>(!subject||exam(t.e).s===subject)&&(!filter||forEx(filter).includes(t))),titles=['Lernboard','Wochenplan','Prüfungen','Vokabeln']
 if(subject&&!subs.includes(subject)){subject='';arr=all}
 $('nav').innerHTML=[1,0,2,3].map(i=>btn(ic(['board','cal','book','vocab'][i])+titles[i],'go('+i+')',view===i?'active':'')).join('')
-$('intro').innerHTML=`<div class="score"><h1>Dein Lernplan, Alex</h1><div class="progress">${track(all)}<span>${done(all)} von ${all.length} Blöcken erledigt</span></div></div>
+$('intro').innerHTML=`<div class="score"><h1>Dein Lernplan, Alex</h1><div class="progress">${track(all)}<span>${done(all)}/${all.length} · ${progressLine(data,vocabDay())}</span></div></div>
 <div class="stats">${next?btn(ic('flag',17)+'<span><small>Als Nächstes</small>'+esc(next.n)+' · '+fmt(next.d)+'</span>','examUI('+next.id+')',''):'Keine offenen Termine'}</div>`
 if(view===3)return renderVocab()
 $('tools').innerHTML=`<h2>${titles[view]}</h2>${view===1?btn(ic('prev'),'shift(-7)','icon','Vorherige Woche')+'<b>'+fmt(week)+' – '+fmt(add(week,6))+'</b>'+btn(ic('next'),'shift(7)','icon','Nächste Woche')+btn('Startwoche','week=base();render()'):''}<select class="push" aria-label="Fach" onchange="subject=this.value;filter=0;render()"><option value="">Alle Fächer</option>${subs.map(s=>`<option ${s===subject?'selected':''}>${esc(s)}</option>`).join('')}</select>${filter?btn(esc(exam(filter).n)+' '+(exam(filter).d?fmt(exam(filter).d):'Datum offen')+ic('close'),'filter=0;render()'):''}${view===0?btn(ic('sliders')+' Planen','planning()'):''}${btn(ic('plus')+(view===2?'Prüfung':'Lernblock'),view===2?'examUI()':'block()','btn primary')}`
@@ -1426,7 +1490,7 @@ const proposed=proposedDay(date,t,+val('mins'),val('period'))
 if(!proposed.fits)return error('Tagesbudget überschritten: '+conflictText(proposed)+' Dauer kürzen oder einen anderen Zeitraum wählen.')
 let obj={id:id||Date.now(),d:date,period:val('period'),e:a.id,n:val('name'),m:+val('mins'),notes:val('notes'),method:val('method'),...readStudy(t)};edit(()=>{if(t){if(flip){t.done=!t.done;if(t.done)recordLearning(data,'web','done',Date.now(),t.id)}
 obj.steps?.forEach((step,i)=>{if(step.done&&!t.steps?.[i]?.done)recordLearning(data,'web','step',Date.now(),t.id+'/'+i)})
-if(t.method!==obj.method||obj.e!==t.e)t.tip='';Object.assign(t,obj);}else data.tasks.push(obj);if(subject)subject=a.s;if(filter)filter=a.practice?0:a.id;if(view===1)week=mon(date)},'Gespeichert für '+when(date))})
+if(t.method!==obj.method||obj.e!==t.e)t.tip='';Object.assign(t,obj);}else data.tasks.push(obj);if(subject)subject=a.s;if(filter)filter=a.practice?0:a.id;if(view===1)week=mon(date)},'Gespeichert für '+when(date));if(flip&&t?.done)checkBlock(t.id)})
 function method(n){return /Voci|Wörter|Wortschatz|Karten|Lernkarten/.test(n)?'Karteikarten':/Fehler|korrigieren/.test(n)?'Fehler korrigieren':/Probeprüfung|Probeklausur|test|auf Zeit/.test(n)?'Prüfung simulieren':/Vortrag|Generalprobe/.test(n)?'Vortrag proben':/Projekt|Rohfassung|Hauptteil/.test(n)?'Projektarbeit':/erklären|abrufen/.test(n)?'Frei erklären':/schreiben|Aufsatz|Essay|Einleitung/.test(n)?'Schreiben':/rechnen|lösen|üben|trainieren/.test(n)?'Übungen lösen':'Stoff erarbeiten'}
 window.finishEdit=()=>{flip=true;$('form').requestSubmit();flip=false}
 $('period').value=t?.period||period
@@ -1483,7 +1547,7 @@ function validPlan(x){
  const valid=d=>typeof d==='string'&&iso(date(d))===d
  return x?.start===data.start&&validLearning(x.learning)&&validVocab(x.vocab)&&Number.isInteger(x.limit)&&x.limit>0&&Array.isArray(x.ex)&&Array.isArray(x.tasks)&&
  x.ex.every(a=>(a.preparedBlockIds==null||Array.isArray(a.preparedBlockIds)&&a.preparedBlockIds.every(Number.isSafeInteger))&&[a.syllabus,a.goals,a.materials,a.format,a.level].every(v=>v==null||typeof v==='string')&&Number.isSafeInteger(a.id)&&(valid(a.d)||(a.d===null&&a.performance===true))&&typeof a.n==='string'&&typeof a.s==='string'&&(a.practiceArea==null||Number.isSafeInteger(a.practiceArea)))&&
- x.tasks.every(t=>[t.topic,t.goal,t.criterion,t.feedback,t.confidence].every(v=>v==null||typeof v==='string')&&
+ x.tasks.every(t=>validProof(t.proof)&&[t.topic,t.goal,t.criterion,t.feedback,t.confidence].every(v=>v==null||typeof v==='string')&&
  (t.steps==null||Array.isArray(t.steps)&&t.steps.every(s=>typeof s?.text==='string'&&typeof s.done==='boolean'))&&Number.isSafeInteger(t.id)&&typeof t.n==='string'&&Number.isInteger(t.m)&&t.m>0&&valid(t.d)&&[...x.ex,...practiceAreas].some(a=>a.id===t.e&&deadline(a)>t.d)&&(t.at==null||Number.isInteger(t.at)))&&!!schedule(x.tasks)
 }
 async function restore(el){try{let x=JSON.parse(await el.files[0].text());if(!validPlan(x))throw Error();if(confirm('Aktuellen Plan durch Sicherung ersetzen?'))edit(()=>{upgradePlan(x);data=x;filter=0;subject=''},'Sicherung geladen')}catch{error('Ungültige Sicherung.')}}

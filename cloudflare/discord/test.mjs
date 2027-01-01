@@ -195,3 +195,30 @@ try{
  assert.match(cheer(p,s,action,now).data.content,/bereits/)
  console.log('OK · Vorschau, Fortschrittsprüfung und Tagesgrenze')
 }
+{
+ const {progressInfo}=await import('./shared.generated.mjs')
+ const {dueReport,personal}=await import('./family.mjs')
+ const now=Date.parse('2027-01-03T16:00Z'),d='2027-01-03'
+ const task={id:45,d,m:20,e:1,n:'Test',proof:{exam:1,answers:[],questions:[0,1].map(key=>({text:'Test',key,options:['A','B','C'],why:'Erklärung'}))}}
+ const p={tasks:[task],ex:[]},s={enabled:true,channel:'child',parent:{id:'9',enabled:true,channel:'parent'}}
+ const config={DISCORD_PARENT_ID:'9'}
+ assert(!dueReport(p,s,config,now-60000))
+ assert.match(dueReport(p,s,config,now).data.content,/keine Lernaktion/)
+ assert(!dueReport(p,s,config,now+60000))
+ const action=a=>act(p,s,now,a,'',1,'123')
+ action('start')
+ assert.match(action('fertig').data.content,/Frage 1/)
+ assert.match(action('proof:45:0:0').data.content,/Frage 2/)
+ assert.match(action('proof:45:0:0').data.content,/Schon/)
+ assert.match(action('proof:45:1:0').data.content,/1\/2 richtig/)
+ assert.equal(progressInfo(p,d).xp,5)
+ assert.match(dueReport(p,s,config,now+3*3600000).data.content,/Wochenbericht/)
+ assert(!dueReport(p,s,config,now+3*3600000+60000))
+ const preview=personal(p,s,'draft',now,'Sehr gut!','123')
+ assert(!s.parent.lastPersonal)
+ assert.match(personal(p,s,preview.data.components[0].components[0].custom_id,now,'','456').data.content,/Sehr gut/)
+ assert(!s.parent.draft)
+ assert.match(personal(p,s,'send:123',now,'','789').data.content,/abgelaufen/)
+ assert.equal(personal(p,s,'compose',now).type,9)
+ console.log('OK · Kurzcheck, Doppelantwort, XP, Frühwarnung, Wochenbericht, persönlicher Text')
+}
