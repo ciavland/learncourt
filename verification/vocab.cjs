@@ -94,7 +94,8 @@ const assert=require('node:assert/strict')
   await offlinePage.evaluate(()=>go(3))
   assert.deepEqual(await offlinePage.evaluate(()=>data.vocab),expected)
   assert.equal(await offlinePage.locator('script[src]').count(),0)
-  const {vocab,...rest}=cloud.plan
+  const {vocab,learning,...rest}=cloud.plan
+  assert(Object.values(learning).some(d=>d.web.skipped===1&&d.discord.skipped===1))
   assert.deepEqual(rest,initial)
   assert.deepEqual(errors,[])
   console.log(engine,'500 words · grading · intervals · mobile · sync · reload · completed round OK')

@@ -142,3 +142,56 @@ try{
  assert(reminder(p,s,sunday+86400000+4*3600000))
  console.log('OK · Vokabeltag ohne Blöcke, 20 Antworten, Tagesabschluss, Extrarunde, Folgetag')
 }
+{
+ const {recordLearning}=await import('./shared.generated.mjs')
+ const {dueReport}=await import('./family.mjs')
+ const log={tasks:[],ex:[]}
+ recordLearning(log,'web','right',now)
+ recordLearning(log,'web','wrong',now+60000)
+ recordLearning(log,'web','skipped',now+960000)
+ assert.equal(log.learning[day].web.sessions,2)
+ const state={parent:{id:'9',channel:'1234',enabled:true}}
+ const config={DISCORD_PARENT_ID:'9'}
+ assert(!dueReport(log,state,config,Date.parse('2027-07-01T17:59Z')))
+ assert(dueReport(log,state,config,Date.parse('2027-07-01T18:00Z')))
+ assert(!dueReport(log,state,config,Date.parse('2027-07-01T18:01Z')))
+ delete env.DISCORD_APPLICATION_ID
+ env.DISCORD_PUBLIC_KEY=Buffer.from(await crypto.subtle.exportKey('raw',keys.publicKey)).toString('hex')
+ env.DISCORD_PARENT_ID='9'
+ const father={user:{id:'9'},channel_id:'999'}
+ const before=plan()
+ const profile=()=>JSON.parse(db.prepare('SELECT body FROM discord_state').get().body)
+ const child=profile()
+ assert.match((await send(2,{name:'heute'},father)).data.content,/Tagesrunde/)
+ assert.match((await send(3,{custom_id:'fertig'},father)).data.content,/Nur Lesen/)
+ assert.match((await send(2,{name:'stats'},father)).data.content,/7 Tage/)
+ assert.deepEqual(before,plan())
+ const {parent,...same}=profile()
+ assert.deepEqual(same,child)
+ assert.equal(parent.channel,'999')
+ try{
+  const sent=[]
+  globalThis.fetch=async url=>{sent.push(url);return new Response('{}')}
+  Date.now=()=>Date.parse('2027-01-07T19:00Z')
+  await bot.scheduled({scheduledTime:Date.now()},env)
+  await bot.scheduled({scheduledTime:Date.now()},env)
+  assert.deepEqual(sent,['https://discord.com/api/v10/channels/999/messages'])
+  await send(3,{custom_id:'parent_off'},father)
+  assert.equal(profile().parent.enabled,false)
+  assert.equal(profile().enabled,child.enabled)
+ }finally{globalThis.fetch=originalFetch;Date.now=clock}
+ console.log('OK · Vater nur lesend, separater Chat, 20 Uhr Sommer/Winter, Versand einmalig, Einheiten')
+}
+{
+ const {cheer}=await import('./family.mjs')
+ const p={tasks:[]},s={channel:'123',enabled:true,parent:{}}
+ const preview=cheer(p,s,'preview',now)
+ const action=preview.data.components[0].components[0].custom_id
+ assert.match(action,/^cheer:/)
+ assert(!s.parent.cheered)
+ assert.match(cheer({...p,learning:{[day]:{web:{right:1}}}},s,action,now).data.content,/Lernfortschritt/)
+ assert(!s.parent.cheered)
+ assert.match(cheer(p,s,action,now).data.content,/Von Papa/)
+ assert.match(cheer(p,s,action,now).data.content,/bereits/)
+ console.log('OK · Vorschau, Fortschrittsprüfung und Tagesgrenze')
+}

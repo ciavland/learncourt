@@ -255,7 +255,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:530px){#nav button svg{display:none}#nav button{font-size:clamp(11px,3.35vw,14px);padding-inline:0}}
 </style>
 <header><div><div class="row logo"><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#007f6b"/><path d="M6 24L15 10l4 6 3-4 8 12H19l-4-6-4 6Z" fill="white"/><circle cx="26" cy="8" r="2.5" fill="#ffce71"/></svg>Lerncourt</div><nav id="nav"></nav><button class="btn push" id="focusBtn" onclick="timerUI()"></button><button class="icon" id="settings" aria-label="Einstellungen und Sicherung" onclick="config()"></button><div class="avatar">A</div></div></header>
-<main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="jumps" role="group" aria-label="Schnellnavigation"></div><div id="board"></div></main>
+<main><section class="hero"><svg class="art" viewBox="0 0 840 240" preserveAspectRatio="xMaxYMid slice" id="art"></svg><div class="intro" id="intro"></div></section><div id="tools" class="tools"></div><div id="jumps" role="group" aria-label="Schnellnavigation"></div><div id="board"></div><details style="margin:16px 0;color:var(--muted)"><summary>Geteilter Lernfortschritt · Familienansicht</summary><p>Dein Vater kann über Lerncourt die Tagesrunde, Ergebnisse, übersprungene Fragen, Timerstarts, abgehakte Schritte und Blöcke sowie Lerneinheiten in Web und Discord sehen und Berichte erhalten. Nach 15 Minuten Pause beginnt eine neue Einheit. Private Chats, Antworttexte und Notizen stehen nicht im Bericht. Die Web-Aktivität gilt für den gemeinsamen Plan.</p></details></main>
 <dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script>
 const $=id=>document.getElementById(id),paths={
@@ -433,7 +433,7 @@ function guide(t){return t?.tip?'<div style="font-size:14px;background:#e5f5ee;p
 function card(t,index,list=[]){let a=exam(t.e);return `<article class="card ${isPractice(t)?'practice':''} ${t.done?'done':''}" data-id="${t.id}" draggable=true ondragstart="drag=${t.id};event.dataTransfer.setData('text/plain',drag)" ondragend="endDrag()" onclick="block(${t.id})" tabindex=0 onkeydown="cardKey(event,this)">
 <div class="row">${tag(a.s)}${btn(t.done?ic('check',14):'',`event.stopPropagation();toggle(${t.id})`,'push check '+(t.done?'checked':''),t.done?'Wieder öffnen':'Erledigen')}</div>
 <h3>${esc(t.n)}</h3>${studyBadge(t)}<div class="row meta ${t.d>=deadline(a)||(!t.done&&t.d<today)?'warning':''}">${view===1?'':ic('cal',15)+' '+when(t.d)} <span></span>${ic('clock',15)} ${range(t)} ${btn(ic('play',16),`event.stopPropagation();timerUI(${t.id})`,'push play-block','Fokus starten')}</div>${list.length>1?`<div class="moves"><button type="button" aria-label="Nach oben" ${index===0?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),-1)">↑</button><button type="button" aria-label="Nach unten" ${index===list.length-1?'disabled':''} onclick="event.stopPropagation();stepCard(this.closest('article'),1)">↓</button></div>`:''}</article>`}
-function toggle(id){let t=task(id);if(!t)return;edit(()=>t.done=!t.done,t.done?'Wieder offen':'Lernblock erledigt ✓')}
+function toggle(id){let t=task(id);if(!t)return;edit(()=>{t.done=!t.done;if(t.done)recordLearning(data,'web','done',Date.now(),id)},t.done?'Wieder offen':'Lernblock erledigt ✓')}
 // Keep chronological task storage. Only the board can span multiple dates.
 function boardCards(list,k){
  const ids=data.boardOrder?.[k]
@@ -1099,6 +1099,21 @@ function vocabRound(words,day,practice=false){
  for(let i=0;ids.length<20&&i<base;i++)ids.push(ids[i])
  return {day,ids,pos:0,hits:0,misses:[],practice}
 }
+// Only count explicit learning actions. No page views, input text or Discord conversations.
+function recordLearning(plan,source,action,now=Date.now(),id=null){
+ const day=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'})
+ const log=plan.learning??={}
+ for(const d of Object.keys(log))if(d<add(day,-13))delete log[d]
+ const entry=log[day]??={}
+ const stats=entry[source]??={sessions:0}
+ if(!stats.last||now-stats.last>=900000)stats.sessions++
+ stats.last=now
+ if(['right','wrong','skipped'].includes(action)&&plan.vocab?.round?.pos===plan.vocab?.round?.ids.length&&plan.vocab?.round?.day===day)stats.rounds=(stats.rounds||0)+1
+ if(action==='done'||action==='step'||action==='timer'){
+  const ids=stats[action]??=[]
+  if(!ids.includes(id))ids.push(id)
+ }else stats[action]=(stats[action]||0)+1
+}
 function vocabComplete(v,day){
  const r=v?.round
  return v?.completedDay===day||!!(r?.day===day&&r.pos===r.ids.length)
@@ -1131,6 +1146,10 @@ function applyVocabRecord(v,ok){
  }
  r.pos++
 }
+function validLearning(log){
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
+ return log==null||obj(log)&&Object.values(log).every(d=>obj(d)&&Object.values(d).every(x=>obj(x)&&Object.entries(x).every(([key,value])=>['timer','done','step'].includes(key)?Array.isArray(value):Number.isSafeInteger(value)&&value>=0)))
+}
 function validVocab(v){
  if(v==null)return true
  const id=n=>Number.isInteger(n)&&n>=1&&n<=vocabDeck.length
@@ -1157,6 +1176,7 @@ function answerVocab(skip=false){
  if(!skip&&!raw)return $('vAnswer').focus()
  const card=vocabDeck[r.ids[r.pos]-1],grade=vocabGrade(card,raw)
  vocabRecord(v,grade==='yes')
+ recordLearning(data,'web',grade==='yes'?'right':grade==='skip'?'skipped':'wrong')
  vocabFeedback={round:r,card,raw,grade}
  save(null,true)
  $('vNext')?.focus({preventScroll:true})
@@ -1386,7 +1406,7 @@ function focusChange(index,value){
  if(!t)return
  if(index==='feedback')t.feedback=value.trim()
  else if(index===null){t.confidence=value;t.ratedAt=value?Date.now():0}
- else{t.steps[index].done=value;$('stepCount').textContent=stepCount(t)}
+ else{if(value&&!t.steps[index].done)recordLearning(data,'web','step',Date.now(),t.id+'/'+index);t.steps[index].done=value;$('stepCount').textContent=stepCount(t)}
  save(null,true)
 }
 function block(id,e,d,period='auto',seed=null){
@@ -1404,7 +1424,9 @@ ${guide(t)}${blockFields(t||seed)}${notes(t?.notes)}<div class="row wrap actions
 let a=exam(+val('eid')),date=val('dt');if(!val('name'))return error('Aufgabe fehlt.');if(date>=deadline(a)||date<data.start)return error('Bitte wähle einen Tag vom '+fmt(data.start)+' bis '+fmt(add(a.d,-1))+'.')
 const proposed=proposedDay(date,t,+val('mins'),val('period'))
 if(!proposed.fits)return error('Tagesbudget überschritten: '+conflictText(proposed)+' Dauer kürzen oder einen anderen Zeitraum wählen.')
-let obj={id:id||Date.now(),d:date,period:val('period'),e:a.id,n:val('name'),m:+val('mins'),notes:val('notes'),method:val('method'),...readStudy(t)};edit(()=>{if(t){if(flip)t.done=!t.done;if(t.method!==obj.method||obj.e!==t.e)t.tip='';Object.assign(t,obj);}else data.tasks.push(obj);if(subject)subject=a.s;if(filter)filter=a.practice?0:a.id;if(view===1)week=mon(date)},'Gespeichert für '+when(date))})
+let obj={id:id||Date.now(),d:date,period:val('period'),e:a.id,n:val('name'),m:+val('mins'),notes:val('notes'),method:val('method'),...readStudy(t)};edit(()=>{if(t){if(flip){t.done=!t.done;if(t.done)recordLearning(data,'web','done',Date.now(),t.id)}
+obj.steps?.forEach((step,i)=>{if(step.done&&!t.steps?.[i]?.done)recordLearning(data,'web','step',Date.now(),t.id+'/'+i)})
+if(t.method!==obj.method||obj.e!==t.e)t.tip='';Object.assign(t,obj);}else data.tasks.push(obj);if(subject)subject=a.s;if(filter)filter=a.practice?0:a.id;if(view===1)week=mon(date)},'Gespeichert für '+when(date))})
 function method(n){return /Voci|Wörter|Wortschatz|Karten|Lernkarten/.test(n)?'Karteikarten':/Fehler|korrigieren/.test(n)?'Fehler korrigieren':/Probeprüfung|Probeklausur|test|auf Zeit/.test(n)?'Prüfung simulieren':/Vortrag|Generalprobe/.test(n)?'Vortrag proben':/Projekt|Rohfassung|Hauptteil/.test(n)?'Projektarbeit':/erklären|abrufen/.test(n)?'Frei erklären':/schreiben|Aufsatz|Essay|Einleitung/.test(n)?'Schreiben':/rechnen|lösen|üben|trainieren/.test(n)?'Übungen lösen':'Stoff erarbeiten'}
 window.finishEdit=()=>{flip=true;$('form').requestSubmit();flip=false}
 $('period').value=t?.period||period
@@ -1459,7 +1481,7 @@ function download(s,n,type){let a=document.createElement('a');a.href=URL.createO
 function offline(){let doc=document.documentElement.cloneNode(true);doc.querySelector('#gate')?.remove();doc.querySelector('#syncButton')?.remove();doc.querySelector('script[src]')?.remove();doc.querySelector('dialog').removeAttribute('open');for(let id of ['intro','tools','jumps','board','art','dlg','toast'])doc.querySelector('#'+id).innerHTML='';doc.querySelector('#toast').hidden=true;let script=doc.querySelector('script');script.textContent=script.textContent.replace(/const initial=.*\n/,()=>'const initial='+JSON.stringify(data).replaceAll('<','\\u003c')+'\n').replace(/const key='[^']*'/,"const key='learn-"+Date.now()+"'");download('<!doctype html>'+doc.outerHTML,'Lerncourt.html','text/html')}
 function validPlan(x){
  const valid=d=>typeof d==='string'&&iso(date(d))===d
- return x?.start===data.start&&validVocab(x.vocab)&&Number.isInteger(x.limit)&&x.limit>0&&Array.isArray(x.ex)&&Array.isArray(x.tasks)&&
+ return x?.start===data.start&&validLearning(x.learning)&&validVocab(x.vocab)&&Number.isInteger(x.limit)&&x.limit>0&&Array.isArray(x.ex)&&Array.isArray(x.tasks)&&
  x.ex.every(a=>(a.preparedBlockIds==null||Array.isArray(a.preparedBlockIds)&&a.preparedBlockIds.every(Number.isSafeInteger))&&[a.syllabus,a.goals,a.materials,a.format,a.level].every(v=>v==null||typeof v==='string')&&Number.isSafeInteger(a.id)&&(valid(a.d)||(a.d===null&&a.performance===true))&&typeof a.n==='string'&&typeof a.s==='string'&&(a.practiceArea==null||Number.isSafeInteger(a.practiceArea)))&&
  x.tasks.every(t=>[t.topic,t.goal,t.criterion,t.feedback,t.confidence].every(v=>v==null||typeof v==='string')&&
  (t.steps==null||Array.isArray(t.steps)&&t.steps.every(s=>typeof s?.text==='string'&&typeof s.done==='boolean'))&&Number.isSafeInteger(t.id)&&typeof t.n==='string'&&Number.isInteger(t.m)&&t.m>0&&valid(t.d)&&[...x.ex,...practiceAreas].some(a=>a.id===t.e&&deadline(a)>t.d)&&(t.at==null||Number.isInteger(t.at)))&&!!schedule(x.tasks)
@@ -1533,13 +1555,16 @@ function tick(){
  }
 }
 document.addEventListener?.('visibilitychange',tick)
+function startFocusLog(){
+ if(!end&&current){recordLearning(data,'web','timer',Date.now(),current);save(null,true)}
+}
 function timerUI(id){if(id&&id!==current){if(end&&!confirm('Laufenden Timer ersetzen?'))return;end=0;current=id;seconds=task(id).m*60}
 const t=task(current),length=(t?.m||45)*60
 modal('Fokuszeit',`
  <h3>${esc(t?.n||'Freies Lernen')}</h3>
  <div class="focus-bar">
   <div class="timer" id="time"></div>
-  <button type="button" id="start" class="btn primary" onclick="if(!seconds)seconds=${length};end=end?0:Date.now()+1000*seconds;tick()"></button>
+  <button type="button" id="start" class="btn primary" onclick="startFocusLog();if(!seconds)seconds=${length};end=end?0:Date.now()+1000*seconds;tick()"></button>
   ${btn('↺','seconds='+length+';end=0;tick()','btn restart','Zurücksetzen')}
  </div>
  <div role="status" id="timerResult"></div>

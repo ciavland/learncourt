@@ -1,3 +1,4 @@
+import {familyReport,dueReport,cheer} from './family.mjs'
 import {register,botToken} from './register.mjs'
 import {act,reminder,message} from './coach.mjs'
 const bytes=hex=>Uint8Array.from(hex.match(/../g),v=>parseInt(v,16))
@@ -33,10 +34,37 @@ export default {
   if(!await signed(req,body,env.DISCORD_PUBLIC_KEY))return new Response(null,{status:401})
   const i=JSON.parse(body)
   if(i.type===1)return json({type:1})
-  if((env.DISCORD_APPLICATION_ID&&i.application_id!==env.DISCORD_APPLICATION_ID)||!env.DISCORD_USER_ID||i.user?.id!==env.DISCORD_USER_ID||i.guild_id||i.channel?.type!==1||![2,3,5].includes(i.type))
+  const parent=!!env.DISCORD_PARENT_ID&&i.user?.id===env.DISCORD_PARENT_ID&&env.DISCORD_PARENT_ID!==env.DISCORD_USER_ID
+  if((env.DISCORD_APPLICATION_ID&&i.application_id!==env.DISCORD_APPLICATION_ID)||!env.DISCORD_USER_ID||(!parent&&i.user?.id!==env.DISCORD_USER_ID)||i.guild_id||i.channel?.type!==1||![2,3,5].includes(i.type))
    return json({type:4,data:{flags:64,content:'Nur im freigeschalteten Direktchat verfügbar.'}})
   const row=await load(env.DB)
-  if(row.s.owner!==i.user.id)row.s={registered:row.s.registered}
+  if(!i.channel_id)return new Response(null,{status:400})
+  if(parent){
+   if(row.s.parent?.id!==i.user.id)row.s.parent={id:i.user.id,enabled:true}
+   const profile=row.s.parent
+
+   const firstContact=!profile.channel
+   profile.channel=i.channel_id
+   if(firstContact)dueReport(row.p,row.s,env,Date.now())
+   const action=i.type===2?i.data.name:i.data.custom_id
+   const before=profile.cheered
+   const result=i.type===3&&(action==='preview'||action.startsWith('cheer:'))?
+    cheer(row.p,row.s,action,Date.now()):familyReport(row.p,profile,action,Date.now())
+   const sending=before!==profile.cheered
+   if(sending&&(row.s.owner!==env.DISCORD_USER_ID||row.s.channel===i.channel_id))return json(message('Kein passender Direktchat.'))
+   if(!await commit(env.DB,row,crypto.randomUUID()))return json(message('Stand geändert. Bitte erneut öffnen.'))
+   if(sending){
+    try{
+     const res=await fetch('https://discord.com/api/v10/channels/'+row.s.channel+'/messages',{
+      method:'POST',headers:{Authorization:'Bot '+botToken(env),'Content-Type':'application/json'},
+      body:JSON.stringify({...result.data,nonce:'cheer'+profile.cheered,enforce_nonce:true})
+     })
+     return json(message(res.ok?'Discord hat die Nachricht für Alex angenommen.':'Discord hat die Nachricht abgelehnt.'))
+    }catch{return json(message('Versand unklar. Zur Sicherheit kein zweiter Versuch heute.'))}
+   }
+   return json(result)
+  }
+  if(row.s.owner!==i.user.id)row.s={registered:row.s.registered,parent:row.s.parent}
   const s=row.s
   if(s.recent?.includes(i.id))return json(message('Schon verarbeitet.'))
   const action=i.type===2?i.data.name:i.data.custom_id
@@ -73,21 +101,24 @@ export default {
    await commit(env.DB,{...row,rev:lock},crypto.randomUUID())
    return
   }
-  if(!s.channel||s.owner!==env.DISCORD_USER_ID||s.retryAt>Date.now())return
   const previous=structuredClone(s)
-  const result=reminder(row.p,s,Date.now())
+  const report=dueReport(row.p,s,env,Date.now())
+  if(!report&&(!s.channel||s.owner!==env.DISCORD_USER_ID||s.retryAt>Date.now()))return
+  const result=report||reminder(row.p,s,Date.now())
+  const recipient=report?s.parent:s
   if(!result&&JSON.stringify(previous)===JSON.stringify(s))return
-  delete s.retryAt
+  delete recipient.retryAt
   const rev=crypto.randomUUID()
   if(!await commit(env.DB,row,rev)||!result)return
   try{
-   const res=await fetch('https://discord.com/api/v10/channels/'+s.channel+'/messages',{
+   const res=await fetch('https://discord.com/api/v10/channels/'+recipient.channel+'/messages',{
     method:'POST',headers:{Authorization:'Bot '+botToken(env),'Content-Type':'application/json'},
-    body:JSON.stringify({...result.data,nonce:'lc'+Math.floor(event.scheduledTime/60000),enforce_nonce:true})
+    body:JSON.stringify({...result.data,nonce:report?'parent'+s.parent.sent:'lc'+Math.floor(event.scheduledTime/60000),enforce_nonce:true})
    })
    if(!res.ok)throw Error('Discord HTTP '+res.status)
   }catch(error){
-   previous.retryAt=Date.now()+5*60000
+   if(report)previous.parent.retryAt=Date.now()+5*60000
+   else previous.retryAt=Date.now()+5*60000
    await env.DB.prepare('UPDATE discord_state SET rev=?,body=? WHERE id=1 AND rev=?')
     .bind(crypto.randomUUID(),JSON.stringify(previous),rev).run()
    throw error

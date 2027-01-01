@@ -1,4 +1,4 @@
-import {add,practiceAreas,bounds,eveningStart,fitDay,bedtime,vocabDeck,vocabGrade,vocabRound,vocabRecord,vocabComplete} from './shared.generated.mjs'
+import {add,practiceAreas,bounds,eveningStart,fitDay,bedtime,vocabDeck,vocabGrade,vocabRound,vocabRecord,vocabComplete,recordLearning} from './shared.generated.mjs'
 
 const zone='Europe/Zurich', minute=60000
 const button=(label,custom_id,style=2)=>({type:2,label,custom_id,style})
@@ -27,7 +27,7 @@ export function context(p,s,now){
  const complete=vocabComplete(p.vocab,day)
  const vocabTime=(time>=start&&time+10<=end)||(late&&time>=late&&time+10<=bedtime)
  const progress=r?.day===day?r.pos+'/'+r.ids.length:'ca. 5 min'
- return {day,time,tasks,open,next,title,running,complete,vocabTime,progress}
+ return {now,day,time,tasks,open,next,title,running,complete,vocabTime,progress}
 }
 function summary(c,s){
  const {tasks,open,next,title,running}=c
@@ -42,7 +42,7 @@ function summary(c,s){
  buttons.push(c.complete?vocab:daily,web,stats)
  if(!running&&(open.length||!c.complete)&&s.enabled&&s.alerts<2)buttons.push(button('In 20 Min.','later'))
  buttons.push(s.enabled?button('Erinnerungen aus','off'):button('Erinnerungen an','on'))
- return message('🏀 **Heute · '+open.reduce((a,t)=>a+t.m,0)+' min Lernblöcke offen**\n'+(lines.join('\n')||'Keine Blöcke geplant.'),...buttons)
+ return message('🏀 **Heute · '+open.reduce((a,t)=>a+t.m,0)+' min Lernblöcke offen**\n'+lines.join('\n')+'\n\n👥 Familienansicht · Dein Vater kann Lernaktionen und Ergebnisse sehen.',...buttons)
 }
 function score(p,c,s){
  const done=c.tasks.filter(t=>t.done)
@@ -81,6 +81,7 @@ function quiz(p,s,c,action,raw,version){
   const card=vocabDeck[r.ids[r.pos]-1],grade=vocabGrade(card,kind==='skip'?'':raw)
   const ok=grade==='yes'
   vocabRecord(v,ok)
+  recordLearning(p,'discord',ok?'right':grade==='skip'?'skipped':'wrong',c.now)
   s.total++;s.hits+=Number(ok)
   s.vdays=[...new Set([...(s.vdays||[]),c.day])]
   points=Number(points)+Number(ok);if(left!=='all')left--
@@ -108,6 +109,7 @@ export function act(p,s,now,action,raw,version,key){
  if(kind==='start'&&!c.running){
   const t=c.next||c.open[0]
   if(!t||id&&String(t.id)!==id)return message('Der Plan hat sich geändert oder ist erledigt.',home)
+  recordLearning(p,'discord','timer',now,t.id)
   s.timer={id:t.id,key,day:c.day,end:now+t.m*minute}
   return message('⏱️ **'+c.title(t)+'** · Ende '+stamp(s.timer.end)+'\n'+safe(t.goal||'')+'\n'+(t.steps||[]).filter(x=>!x.done).map(x=>'• '+safe(x.text)).join('\n'),
    button('Fertig','fertig:'+key,3),button('Timer stoppen','stop:'+key))
@@ -116,6 +118,7 @@ export function act(p,s,now,action,raw,version,key){
   if(!c.running||id&&s.timer.key!==id)return message('Kein passender Timer aktiv.',home)
   delete s.timer
   if(kind==='stop')return message('Timer gestoppt. Der Block bleibt offen.',home)
+  recordLearning(p,'discord','done',now,c.running.id)
   c.running.done=true;s.snooze=now+10*minute
   return message('✅ '+c.title(c.running)+' erledigt. Zeit für eine Pause!',home,stats)
  }
