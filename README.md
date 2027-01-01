@@ -108,3 +108,21 @@ Die App prüft hinterlegte Übersetzungen inklusive Artikel und Akzenten. Grosss
 Die Abstände folgen 1, 3, 7, 14 und 30 Tagen (Europe/Zurich). Ein Fehler setzt die Stufe auf 0, mit nächster Fälligkeit morgen. Es gibt höchstens einen Aufstieg pro Lerntag. «Sicher» zählt ab Stufe 4. Der Stand und die Position in der aktuellen Runde werden im gemeinsamen Plan unter vocab gespeichert. Die App speichert keinen eingetippten Antworttext. Die Wortliste ist in Lerncourt.html eingebettet. Bestehende Nummern beibehalten und neue Karten nur hinten ergänzen.
 
 Auf dem lokalen Server an Port 3000 prüft node verification/vocab.cjs mit einem simulierten Cloud-Endpunkt zwei getrennte Browser, die Bewertung, Intervalle, die Sicherung und die Offline-Kopie. Für WebKit das Argument webkit ergänzen.
+
+## Discord Coach
+
+Der separate Worker in `cloudflare/discord` verwendet dieselbe D1-Tabelle für den Plan und eine eigene Zeile für Timer, Erinnerungen und Discord-Fortschritt. Der Timer läuft unabhängig vom Browser-Timer. Ein Abschluss aktualisiert den gemeinsamen Block. Vor jeder Speicherung werden Planversion und Bot-Revision geprüft. Der Build übernimmt die Zeitfenster und die Vokabellogik direkt aus Lerncourt.html. Bei Änderungen daran auch den Discord-Worker erneut deployen.
+
+Aus dem Verzeichnis cloudflare/discord mit Node 24 und angemeldetem Wrangler ausführen.
+
+```sh
+node build.cjs
+node test.mjs
+wrangler d1 execute lerncourt --remote --file schema.sql
+wrangler deploy
+node setup.mjs
+```
+
+Für den Bot eine eigene Discord-App erstellen. Bot und Nutzer können einen privaten Server teilen. Über Guild Install mit den Scopes bot und applications.commands installieren, ohne Administratorrechte oder privilegierte Intents. Direktnachrichten erlauben. Die Befehle sind auf den Direktchat mit dem Bot beschränkt. Im lokalen Einmalformular Application ID, Bot-Token und die erlaubte numerische Benutzer-ID eintragen. Die Einrichtung registriert die Befehle und setzt DISCORD_TOKEN, DISCORD_PUBLIC_KEY und DISCORD_USER_ID als Worker-Secrets. Das Formular läuft nur auf Loopback, höchstens 30 Minuten. Danach im Developer Portal unter General Information die Worker-URL mit /interactions als Interactions Endpoint URL speichern. Discord prüft sie per signiertem Ping.
+
+Im Bot-Direktchat mit /heute beginnen und «Erinnerungen an» wählen. Die verfügbaren Zeitfenster stammen aus dem eingebetteten Kalender. Nach dessen Ende die Termine aktualisieren. Der Minuten-Cron sendet maximal zwei Lernanstösse pro Tag bei offenen, passenden Blöcken. Der zweite folgt frühestens nach einer Stunde oder auf Wunsch nach 20 Minuten. Timer-Enden zählen separat. /start startet den nächsten Block bei manueller Auswahl auch ausserhalb der automatischen Zeitfenster. /fertig schliesst ihn ab. /voci übt bis zu fünf Karten der gemeinsamen Runde. /stats zählt erledigte Planminuten, Antworten und aufeinanderfolgende Kalendertage mit erledigten Blöcken oder erfassten Vokabelversuchen. Die Serie verwendet das Plandatum der Blöcke. Historische Vokabeltage sind nur soweit rekonstruierbar, wie sie gespeichert sind.

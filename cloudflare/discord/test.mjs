@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync} from 'node:fs'
+import bot from './worker.mjs'
+import {act,reminder} from './coach.mjs'
+import {vocabDeck} from './shared.generated.mjs'
+const now=Date.parse('2027-01-07T15:30Z'),day='2027-01-07'
+const p={tasks:[{d:day,id:1,m:20,e:1,n:'Test'},{d:day,id:2,m:25,e:1,n:'Later',period:'after'}],ex:[{id:1,s:'Fach'}]}
+let s={enabled:true}
+const run=(a,key='abc')=>act(p,s,now,a,'',1,key)
+assert(!reminder(p,s,now-60000))
+assert(reminder(p,s,now))
+assert(!reminder(p,s,now+60000))
+run('later')
+assert(!reminder(p,s,now+19*60000))
+assert(reminder(p,s,now+20*60000))
+assert(!reminder(p,s,now+85*60000))
+assert(!reminder(p,{enabled:true},Date.parse('2027-01-07T17:15Z')))
+assert(!reminder(p,{enabled:true},Date.parse('2027-01-07T20:29Z')))
+assert(reminder(p,{enabled:true},Date.parse('2027-01-07T20:30Z')))
+run('start:1')
+assert(!reminder(p,s,now+19*60000))
+assert(reminder(p,s,now+20*60000))
+assert(!reminder(p,s,now+21*60000))
+run('fertig:old')
+assert(!p.tasks[0].done)
+run('fertig:abc')
+assert(p.tasks[0].done)
+assert.match(run('stats').data.content,/1 Lerntage/)
+assert(!reminder(p,s,Date.parse('2027-01-07T22:00Z')))
+const db=new DatabaseSync(':memory:')
+for(const path of ['../schema.sql','schema.sql'])db.exec(readFileSync(new URL(path,import.meta.url),'utf8'))
+db.prepare('INSERT INTO plan VALUES (1,1,?)').run(JSON.stringify(p))
+const DB={prepare(sql){const q=db.prepare(sql);return {first:()=>q.get(),bind:(...args)=>()=>({meta:q.run(...args)})}},batch:arr=>arr.map(f=>f())}
+const keys=await crypto.subtle.generateKey('Ed25519',true,['verify','sign'])
+const env={DB,DISCORD_USER_ID:'2',DISCORD_PUBLIC_KEY:Buffer.from(await crypto.subtle.exportKey('raw',keys.publicKey)).toString('hex')}
+async function send(type,data,extra={}){
+ const body=JSON.stringify({type,data,id:crypto.randomUUID(),channel:{type:1},channel_id:'123',user:{id:'2'},...extra})
+ const ts=String(Math.floor(Date.now()/1000))
+ const sig=Buffer.from(await crypto.subtle.sign('Ed25519',keys.privateKey,Buffer.from(ts+body))).toString('hex')
+ const req=new Request('https://example.org/interactions',{method:'POST',body,headers:{'x-signature-timestamp':ts,'x-signature-ed25519':sig}})
+ return (await bot.fetch(req,env)).json()
+}
+assert.equal((await bot.fetch(new Request('https://example.org/interactions',{method:'POST'}),env)).status,401)
+assert.equal((await send(1)).type,1)
+assert.equal((await send(2,{name:'heute'},{user:{id:'3'}})).data.flags,64)
+assert.equal((await send(2,{name:'heute'},{guild_id:'42'})).data.flags,64)
+const plan=()=>JSON.parse(db.prepare('SELECT payload FROM plan').get().payload)
+let q=await send(2,{name:'voci'})
+for(let i=0;i<5;i++){
+ const r=plan().vocab.round,card=vocabDeck[r.ids[i]-1]
+ const modal=await send(3,q.data.components[0].components[0])
+ assert.equal(modal.type,9)
+ const data={custom_id:modal.data.custom_id,components:[{components:[{value:card.answers[0]}]}]}
+ q=await send(5,data)
+ assert.equal(plan().vocab.round.pos,i+1)
+ assert.match((await send(5,data)).data.content,/geändert/)
+}
+assert.match(q.data.content,/5 von 5/)
+assert.deepEqual(plan().tasks,p.tasks)
+console.log('OK · Signatur, privater Zugriff, Tagesplan, Puffer, Erinnerungen, Timer, Abschluss, Serie, fünf Antworten in SQLite, veraltete Buttons')
+const originalFetch=globalThis.fetch,clock=Date.now
+try{
+ Date.now=()=>Date.parse('2027-01-07T20:30Z')
+ const sent=[]
+ globalThis.fetch=async (url,options)=>{sent.push({url,data:JSON.parse(options.body)});return new Response('{}')}
+ env.DISCORD_TOKEN='test'
+ await send(3,{custom_id:'on'})
+ const tick=()=>bot.scheduled({scheduledTime:Date.now()},env)
+ await Promise.all([tick(),tick()])
+ assert.equal(sent.length,1)
+ assert.equal(sent[0].url,'https://discord.com/api/v10/channels/123/messages')
+ await send(2,{name:'start'})
+ Date.now=()=>Date.parse('2027-01-07T20:56Z')
+ await tick();await tick()
+ assert.equal(sent.length,2)
+ await send(3,sent[1].data.components[0].components[0])
+ assert(plan().tasks.every(t=>t.done))
+ await tick()
+ assert.equal(sent.length,2)
+ console.log('OK · Cron, Parallelaufruf, privater Timer, Erledigt in der gemeinsamen Tabelle')
+}finally{globalThis.fetch=originalFetch;Date.now=clock}
